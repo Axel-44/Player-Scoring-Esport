@@ -134,9 +134,19 @@ export const ManagerTeamProfilePage = () => {
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [formError, setFormError] = useState("");
+  const [errorToastOpen, setErrorToastOpen] = useState(false);
+  const formErrorRef = useRef(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [modalType, setModalType] = useState("team_created");
+
+  const triggerManagerError = (msg) => {
+    setFormError(msg);
+    setErrorToastOpen(true);
+    setTimeout(() => {
+      formErrorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 60);
+  };
 
   const handleChange = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -194,26 +204,26 @@ export const ManagerTeamProfilePage = () => {
     e.preventDefault();
     setFormError("");
     if (!form.name || !form.name.trim()) {
-      setFormError("Nama Tim E-Sports wajib diisi!");
+      triggerManagerError("Nama Tim E-Sports wajib diisi!");
       return;
     }
 
     const cityError = validateCity(form.city, { required: true, label: "Kota Asal / Gaming House" });
     if (cityError) {
-      setFormError(cityError);
+      triggerManagerError(cityError);
       return;
     }
 
     const yearError = validateYear(form.established);
     if (yearError) {
-      setFormError(yearError);
+      triggerManagerError(yearError);
       return;
     }
 
     const currentActive = form.activeRosterCount === "" ? 0 : Number(form.activeRosterCount);
     const currentMax = Number(form.maxRosterCount) || 5;
     if (currentActive > currentMax) {
-      setFormError(`Jumlah pemain aktif saat ini (${currentActive}) tidak boleh melebihi target roster maksimal (${currentMax})!`);
+      triggerManagerError(`Jumlah pemain aktif saat ini (${currentActive}) tidak boleh melebihi target roster maksimal (${currentMax})!`);
       return;
     }
 
@@ -222,7 +232,7 @@ export const ManagerTeamProfilePage = () => {
       label: "No. WhatsApp Resmi",
     });
     if (whatsappError) {
-      setFormError(whatsappError);
+      triggerManagerError(whatsappError);
       return;
     }
 
@@ -733,7 +743,10 @@ export const ManagerTeamProfilePage = () => {
             </div>
 
             {formError && (
-              <div className="flex items-center gap-2 p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-xs font-semibold">
+              <div
+                ref={formErrorRef}
+                className="flex items-center gap-2 p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-xs font-semibold"
+              >
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{formError}</span>
               </div>
@@ -940,6 +953,15 @@ export const ManagerTeamProfilePage = () => {
         isOpen={showSuccessModal}
         onClose={() => setShowSuccessModal(false)}
         message={modalType === "team_created" ? "Data tim berhasil ditambahkan!" : "Data tim berhasil diperbarui!"}
+      />
+
+      {/* Popup Error Validasi Otomatis */}
+      <SimpleToastNotification
+        isOpen={errorToastOpen}
+        onClose={() => setErrorToastOpen(false)}
+        message={formError}
+        variant="error"
+        duration={5000}
       />
     </div>
   );

@@ -111,6 +111,16 @@ export const PlayerProfilePage = () => {
 
   const [uploadSuccess, setUploadSuccess] = useState("");
   const [uploadError, setUploadError] = useState("");
+  const [errorToastOpen, setErrorToastOpen] = useState(false);
+  const modalErrorRef = useRef(null);
+
+  const triggerProfileError = (msg) => {
+    setUploadError(msg);
+    setErrorToastOpen(true);
+    setTimeout(() => {
+      modalErrorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 60);
+  };
   const [showFullscreenCard, setShowFullscreenCard] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -377,34 +387,34 @@ export const PlayerProfilePage = () => {
     setUploadError("");
 
     if (!formIGN.trim()) {
-      setUploadError("Nickname (IGN) tidak boleh kosong.");
+      triggerProfileError("Nickname (IGN) tidak boleh kosong.");
       return;
     }
     const cleanedGameId = formGameId.replace(/\D/g, "").trim();
     if (!cleanedGameId) {
-      setUploadError("ID PUBG Mobile wajib diisi dan hanya boleh berupa angka.");
+      triggerProfileError("ID PUBG Mobile wajib diisi dan hanya boleh berupa angka.");
       return;
     }
     if (cleanedGameId.length < 5 || cleanedGameId.length > 15) {
-      setUploadError("Panjang ID PUBG Mobile harus berupa 5 hingga 15 digit angka.");
+      triggerProfileError("Panjang ID PUBG Mobile harus berupa 5 hingga 15 digit angka.");
       return;
     }
 
     const ageError = validateAge(formAge);
     if (ageError) {
-      setUploadError(ageError);
+      triggerProfileError(ageError);
       return;
     }
 
     const cityError = validateCity(formOriginCity, { label: "Asal Kota / Domisili" });
     if (cityError) {
-      setUploadError(cityError);
+      triggerProfileError(cityError);
       return;
     }
 
     const whatsappError = validateIndonesianWhatsApp(formWhatsapp, { label: "No. WhatsApp" });
     if (whatsappError) {
-      setUploadError(whatsappError);
+      triggerProfileError(whatsappError);
       return;
     }
 
@@ -1341,7 +1351,10 @@ export const PlayerProfilePage = () => {
               </div>
 
               {uploadError && (
-                <div className="flex items-center gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-xs font-semibold">
+                <div
+                  ref={modalErrorRef}
+                  className="flex items-center gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-xs font-semibold"
+                >
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{uploadError}</span>
                 </div>
@@ -1442,6 +1455,15 @@ export const PlayerProfilePage = () => {
         isOpen={showSuccessModal}
         onClose={() => setShowSuccessModal(false)}
         message="Data profil berhasil diperbarui!"
+      />
+
+      {/* Popup Error Validasi Otomatis */}
+      <SimpleToastNotification
+        isOpen={errorToastOpen}
+        onClose={() => setErrorToastOpen(false)}
+        message={uploadError}
+        variant="error"
+        duration={5000}
       />
     </div>
   );

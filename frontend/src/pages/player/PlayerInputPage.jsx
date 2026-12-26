@@ -130,16 +130,27 @@ export const PlayerInputPage = () => {
   const [formData, setFormData] = useState(getEmptyFormData);
 
   const screenshotInputRef = useRef(null);
+  const errorRef = useRef(null);
   const [screenshotPreview, setScreenshotPreview] = useState(null);
   const [compressingImage, setCompressingImage] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [errorToastOpen, setErrorToastOpen] = useState(false);
   const [result, setResult] = useState(null);
   const [savedRecord, setSavedRecord] = useState(null);
   const [resultTab, setResultTab] = useState("vision"); // "vision" | "radar"
   const [showVisionModal, setShowVisionModal] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
+
+  // Tampilkan pesan error + popup otomatis + auto-scroll ke kotak error
+  const triggerError = (msg) => {
+    setError(msg);
+    setErrorToastOpen(true);
+    setTimeout(() => {
+      errorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 60);
+  };
 
   // Opsi Tujuan Penyimpanan: "profile_only" (privat di profil saja) atau "leaderboard" (publik)
   const [publishChoice, setPublishChoice] = useState("profile_only");
@@ -190,39 +201,88 @@ export const PlayerInputPage = () => {
   const maps = ["Erangel", "Miramar", "Sanhok", "Livik", "Vikendi"];
   const weapons = ["M416", "AKM", "M762", "SCAR-L", "Groza", "AWM", "Kar98k", "UMP45"];
 
-  // Handler Input Bebas (Bisa dihapus sampai kosong tanpa terkunci ke 0 atau 01/05)
+  const integerFields = new Set([
+    "match_rank",
+    "kills",
+    "assists",
+    "revives",
+    "heals_used",
+    "boosts_used",
+  ]);
+  const decimalFields = new Set([
+    "damage_dealt",
+    "survival_time_minutes",
+    "headshot_percentage",
+    "distance_travelled_km",
+    "longest_kill_meters",
+  ]);
+
+  // Handler Input dengan Sanitasi Ketat (Tolak huruf, tanda minus '-', '+', 'e')
   const handleChange = (e) => {
     const { name, value } = e.target;
+    let nextValue = value;
+    if (integerFields.has(name)) {
+      nextValue = value.replace(/\D/g, "");
+    } else if (decimalFields.has(name)) {
+      nextValue = value.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1");
+    }
     setFormData((prev) => ({
       ...prev,
-      [name]: value,
+      [name]: nextValue,
     }));
     if (error) setError("");
   };
 
-  // Penanganan Upload & Kompresi Screenshot Bukti Pertandingan
+  // Penanganan Upload & Kompresi Screenshot Bukti Pertandingan (Hanya Gambar: JPG, JPEG, PNG, SVG, WEBP)
   const handleScreenshotChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      setError("File yang diunggah harus berupa file gambar (JPG, PNG, atau WEBP).");
+    const allowedMimeTypes = new Set([
+      "image/jpeg",
+      "image/jpg",
+      "image/png",
+      "image/svg+xml",
+      "image/webp",
+    ]);
+    const hasValidExt = /\.(jpe?g|png|svg|webp)$/i.test(file.name || "");
+
+    if (!allowedMimeTypes.has(file.type) || !hasValidExt) {
+      triggerError(
+        "Format file tidak didukung! Hanya file gambar (JPG, JPEG, PNG, SVG, atau WEBP) yang diperbolehkan. File video (MP4), PDF, atau dokumen Word tidak diizinkan."
+      );
+      if (screenshotInputRef.current) screenshotInputRef.current.value = "";
       return;
     }
 
     try {
       setCompressingImage(true);
       setError("");
-      // Kompres resolusi ke maks 1280x720, quality 0.75 (~80-150 KB)
-      const compressed = await compressImageFile(file, 1280, 720, 0.75);
-      setScreenshotPreview(compressed);
+      let processedDataUrl;
+      if (file.type === "image/svg+xml" || /\.svg$/i.test(file.name || "")) {
+        if (file.size > 2 * 1024 * 1024) {
+          triggerError("Ukuran file gambar SVG maksimal adalah 2 MB.");
+          return;
+        }
+        processedDataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(new Error("Gagal membaca file SVG"));
+          reader.readAsDataURL(file);
+        });
+      } else {
+        // Kompres resolusi ke maks 1280x720, quality 0.75 (~80-150 KB)
+        processedDataUrl = await compressImageFile(file, 1280, 720, 0.75);
+      }
+
+      setScreenshotPreview(processedDataUrl);
       setFormData((prev) => ({
         ...prev,
-        match_screenshot_url: compressed,
+        match_screenshot_url: processedDataUrl,
       }));
     } catch (err) {
       console.error("Gagal memproses screenshot:", err);
-      setError("Gagal memproses gambar screenshot. Silakan coba file lain.");
+      triggerError("Gagal memproses gambar screenshot. Pastikan file gambar tidak rusak dan coba lagi.");
     } finally {
       setCompressingImage(false);
     }
@@ -266,13 +326,13 @@ export const PlayerInputPage = () => {
     setError("");
 
     if (!isProfileReady) {
-      setError("Profil atlet belum lengkap. Anda wajib melengkapi data profil atlet (IGN, ID Game, dan Role) di halaman Profil terlebih dahulu sebelum dapat menginput statistik pertandingan.");
+      triggerError("Profil atlet belum lengkap. Anda wajib melengkapi data profil atlet (IGN, ID Game, dan Role) di halaman Profil terlebih dahulu sebelum dapat menginput statistik pertandingan.");
       return;
     }
 
     // --- 1. Validasi Kolom Wajib Diisi (Tidak boleh kosong) ---
     if (!formData.ign || formData.ign.trim() === "") {
-      setError("In-Game Name (IGN) wajib diisi.");
+      triggerError("In-Game Name (IGN) wajib diisi.");
       return;
     }
 
@@ -293,7 +353,7 @@ export const PlayerInputPage = () => {
     for (const f of requiredFields) {
       const val = formData[f.key];
       if (val === "" || val === undefined || val === null) {
-        setError(`Kolom '${f.label}' wajib diisi sebelum melakukan kalkulasi skor.`);
+        triggerError(`Kolom '${f.label}' wajib diisi sebelum melakukan kalkulasi skor.`);
         return;
       }
     }
@@ -311,46 +371,46 @@ export const PlayerInputPage = () => {
     const healsNum = Number(formData.heals_used);
     const boostsNum = Number(formData.boosts_used);
 
-    // --- 2. Validasi Match Rank (1 s/d 100) ---
-    if (isNaN(rankNum) || rankNum < 1 || rankNum > 100) {
-      setError("Match Rank tidak valid. Peringkat akhir pertandingan harus bernilai antara 1 sampai 100.");
+    // --- 2. Validasi Match Rank (Mode Squad Ber-4: 1 s/d 25) ---
+    if (isNaN(rankNum) || !Number.isInteger(rankNum) || rankNum < 1 || rankNum > 25) {
+      triggerError("Match Rank tidak valid. Dalam mode Squad (ber-4), peringkat akhir tim harus berupa bilangan bulat antara 1 sampai 25.");
       return;
     }
 
     // --- 3. Validasi Kills (Maksimal 100 Pemain dalam 1 Match) ---
-    if (isNaN(killsNum) || killsNum < 0) {
-      setError("Jumlah Kills tidak valid. Nilai tidak boleh bernilai negatif.");
+    if (isNaN(killsNum) || !Number.isInteger(killsNum) || killsNum < 0) {
+      triggerError("Jumlah Kills tidak valid. Nilai harus berupa bilangan bulat positif (tidak boleh huruf atau minus).");
       return;
     }
     if (killsNum > 100) {
-      setError("Jumlah Kills tidak valid. Dalam 1 pertandingan PUBG Mobile terdapat maksimal 100 pemain (maksimal 100 kills).");
+      triggerError("Jumlah Kills tidak valid. Dalam 1 pertandingan PUBG Mobile terdapat maksimal 100 pemain (maksimal 100 kills).");
       return;
     }
 
     // --- 4. Validasi Assists (Maksimal 100) ---
-    if (isNaN(assistsNum) || assistsNum < 0) {
-      setError("Jumlah Assists tidak valid. Nilai tidak boleh bernilai negatif.");
+    if (isNaN(assistsNum) || !Number.isInteger(assistsNum) || assistsNum < 0) {
+      triggerError("Jumlah Assists tidak valid. Nilai harus berupa bilangan bulat positif.");
       return;
     }
     if (assistsNum > 100) {
-      setError("Jumlah Assists tidak valid. Maksimal 100 assists dalam 1 pertandingan.");
+      triggerError("Jumlah Assists tidak valid. Maksimal 100 assists dalam 1 pertandingan.");
       return;
     }
 
     // --- 5. Validasi Persentase Headshot (0% s/d 100%) ---
     if (isNaN(headshotNum) || headshotNum < 0 || headshotNum > 100) {
-      setError("Persentase Headshot tidak valid. Nilai harus berada di rentang 0% hingga 100%.");
+      triggerError("Persentase Headshot tidak valid. Nilai harus berada di rentang 0% hingga 100%.");
       return;
     }
 
     // --- 6. Validasi Survival Time Sesuai Karakteristik Map Terpilih ---
     const currentMapInfo = MAP_PROPERTIES[formData.map] || MAP_PROPERTIES.Erangel;
     if (isNaN(survivalNum) || survivalNum < 0) {
-      setError("Waktu bertahan (Survival Time) tidak boleh bernilai negatif.");
+      triggerError("Waktu bertahan (Survival Time) tidak boleh bernilai negatif.");
       return;
     }
     if (survivalNum > currentMapInfo.maxSurvival) {
-      setError(
+      triggerError(
         `Waktu bertahan (${survivalNum} menit) melebihi durasi maksimal pertandingan di map ${formData.map} (${currentMapInfo.size}). Pertandingan zona akhir di map ${formData.map} maksimal adalah ${currentMapInfo.maxSurvival} menit.`
       );
       return;
@@ -368,13 +428,29 @@ export const PlayerInputPage = () => {
 
     for (const stat of numericalStats) {
       if (isNaN(stat.val) || stat.val < 0) {
-        setError(`Statistik '${stat.name}' tidak valid. Nilai tidak boleh bernilai negatif.`);
+        triggerError(`Statistik '${stat.name}' tidak valid. Nilai tidak boleh berupa huruf atau bernilai negatif.`);
         return;
       }
     }
 
+    if (!Number.isInteger(revivesNum) || !Number.isInteger(healsNum) || !Number.isInteger(boostsNum)) {
+      triggerError("Kolom Revives, Item Heals, dan Item Boosts harus berupa bilangan bulat (tanpa desimal).");
+      return;
+    }
+
     if (revivesNum > 50) {
-      setError("Jumlah Revives melebihi batas wajar pertandingan (maksimal 50).");
+      triggerError("Jumlah Revives melebihi batas wajar pertandingan (maksimal 50).");
+      return;
+    }
+
+    if (longestKillNum > 1000) {
+      triggerError("Jarak Longest Kill tidak valid (maksimal 1000 meter).");
+      return;
+    }
+
+    // --- 8. Validasi Bukti Screenshot Pertandingan (WAJIB) ---
+    if (!formData.match_screenshot_url) {
+      triggerError("Bukti screenshot hasil pertandingan wajib diunggah untuk validasi statistik (hanya file gambar JPG, JPEG, PNG, SVG, atau WEBP).");
       return;
     }
 
@@ -405,12 +481,10 @@ export const PlayerInputPage = () => {
 
       if (!response.ok) {
         const errData = await response.json().catch(() => ({}));
-        let errorMsg = "Gagal memproses prediksi dari model.";
+        let errorMsg = "Gagal memproses prediksi skor dari model XGBoost.";
         if (errData?.detail) {
           if (Array.isArray(errData.detail)) {
-            errorMsg = errData.detail
-              .map((d) => `${d.loc?.slice(-1)[0] || "Field"}: ${d.msg}`)
-              .join("; ");
+            errorMsg = "Data statistik tidak valid. Pastikan seluruh kolom angka diisi dengan nilai positif yang sesuai.";
           } else if (typeof errData.detail === "string") {
             errorMsg = errData.detail;
           }
@@ -428,9 +502,12 @@ export const PlayerInputPage = () => {
       setIsMatchPublished(shouldPublish);
       setShowSuccessModal(true);
     } catch (err) {
-      setError(
-        err.message || "Gagal terhubung ke ML Backend API. Pastikan server FastAPI berjalan di port 8000."
-      );
+      const rawMsg = err?.message || "";
+      const friendlyMsg =
+        rawMsg && !/failed to fetch|networkerror|load failed/i.test(rawMsg)
+          ? rawMsg
+          : "Gagal terhubung ke server ML Backend API. Pastikan koneksi internet stabil atau server backend sedang aktif.";
+      triggerError(friendlyMsg);
     } finally {
       setLoading(false);
     }
@@ -535,7 +612,10 @@ export const PlayerInputPage = () => {
           </div>
 
           {error && (
-            <div className="mb-6 p-4 rounded-xl bg-red-600/10 border border-red-600/30 flex items-start gap-3 text-red-600 dark:text-red-400 text-sm">
+            <div
+              ref={errorRef}
+              className="mb-6 p-4 rounded-xl bg-red-600/10 border border-red-600/30 flex items-start gap-3 text-red-600 dark:text-red-400 text-sm"
+            >
               <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
@@ -642,18 +722,18 @@ export const PlayerInputPage = () => {
               <div>
                 <div className="flex items-center justify-between mb-1.5 h-5">
                   <label className="text-xs font-gaming uppercase tracking-wider text-zinc-700 dark:text-zinc-300 font-bold">
-                    Match Rank (1 s/d 100)
+                    Match Rank (1 s/d 25)
                   </label>
-                  <span className="text-[10px] text-zinc-500 font-mono">1 = WWCD</span>
+                  <span className="text-[10px] text-zinc-500 font-mono">1 = WWCD • Squad</span>
                 </div>
                 <input
-                  type="number"
+                  type="text"
+                  inputMode="numeric"
                   name="match_rank"
-                  min="1"
-                  max="100"
+                  maxLength={2}
                   value={formData.match_rank}
                   onChange={handleChange}
-                  placeholder="Peringkat akhir (1 - 100)..."
+                  placeholder="Peringkat tim (1 - 25)..."
                   className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-zinc-900 dark:text-white text-sm focus:border-red-600 focus:outline-none transition-colors"
                 />
               </div>
@@ -667,10 +747,10 @@ export const PlayerInputPage = () => {
                   <span className="text-[10px] text-zinc-500 font-mono">Maks 100</span>
                 </div>
                 <input
-                  type="number"
+                  type="text"
+                  inputMode="numeric"
                   name="kills"
-                  min="0"
-                  max="100"
+                  maxLength={3}
                   value={formData.kills}
                   onChange={handleChange}
                   placeholder="Jumlah eliminasi musuh..."
@@ -684,10 +764,9 @@ export const PlayerInputPage = () => {
                   Damage Dealt
                 </label>
                 <input
-                  type="number"
-                  step="0.1"
+                  type="text"
+                  inputMode="decimal"
                   name="damage_dealt"
-                  min="0"
                   value={formData.damage_dealt}
                   onChange={handleChange}
                   placeholder="Total damage dihasilkan (Contoh: 650.0)..."
@@ -706,11 +785,9 @@ export const PlayerInputPage = () => {
                   </span>
                 </div>
                 <input
-                  type="number"
-                  step="0.1"
+                  type="text"
+                  inputMode="decimal"
                   name="survival_time_minutes"
-                  min="0"
-                  max={selectedMapConfig.maxSurvival}
                   value={formData.survival_time_minutes}
                   onChange={handleChange}
                   placeholder={`Durasi bertahan (Maks ${selectedMapConfig.maxSurvival} mnt di ${formData.map})...`}
@@ -727,11 +804,9 @@ export const PlayerInputPage = () => {
                   <span className="text-[10px] text-zinc-500 font-mono">0 - 100%</span>
                 </div>
                 <input
-                  type="number"
-                  step="0.1"
+                  type="text"
+                  inputMode="decimal"
                   name="headshot_percentage"
-                  min="0"
-                  max="100"
                   value={formData.headshot_percentage}
                   onChange={handleChange}
                   placeholder="Persentase headshot (Contoh: 35.0)..."
@@ -748,10 +823,10 @@ export const PlayerInputPage = () => {
                   <span className="text-[10px] text-zinc-500 font-mono">Maks 100</span>
                 </div>
                 <input
-                  type="number"
+                  type="text"
+                  inputMode="numeric"
                   name="assists"
-                  min="0"
-                  max="100"
+                  maxLength={3}
                   value={formData.assists}
                   onChange={handleChange}
                   placeholder="Jumlah assists ke rekan tim..."
@@ -765,10 +840,10 @@ export const PlayerInputPage = () => {
                   Revives
                 </label>
                 <input
-                  type="number"
+                  type="text"
+                  inputMode="numeric"
                   name="revives"
-                  min="0"
-                  max="50"
+                  maxLength={2}
                   value={formData.revives}
                   onChange={handleChange}
                   placeholder="Jumlah rekan diselamatkan..."
@@ -782,10 +857,9 @@ export const PlayerInputPage = () => {
                   Jarak Tempuh (km)
                 </label>
                 <input
-                  type="number"
-                  step="0.1"
+                  type="text"
+                  inputMode="decimal"
                   name="distance_travelled_km"
-                  min="0"
                   value={formData.distance_travelled_km}
                   onChange={handleChange}
                   placeholder="Total rotasi jelajah (Contoh: 5.8)..."
@@ -799,11 +873,9 @@ export const PlayerInputPage = () => {
                   Longest Kill (Meter)
                 </label>
                 <input
-                  type="number"
-                  step="0.1"
+                  type="text"
+                  inputMode="decimal"
                   name="longest_kill_meters"
-                  min="0"
-                  max="1000"
                   value={formData.longest_kill_meters}
                   onChange={handleChange}
                   placeholder="Jarak eliminasi terjauh (Contoh: 180.5)..."
@@ -817,9 +889,10 @@ export const PlayerInputPage = () => {
                   Item Heals Digunakan
                 </label>
                 <input
-                  type="number"
+                  type="text"
+                  inputMode="numeric"
                   name="heals_used"
-                  min="0"
+                  maxLength={3}
                   value={formData.heals_used}
                   onChange={handleChange}
                   placeholder="First Aid / Medkit / Bandage..."
@@ -833,9 +906,10 @@ export const PlayerInputPage = () => {
                   Item Boosts Digunakan
                 </label>
                 <input
-                  type="number"
+                  type="text"
+                  inputMode="numeric"
                   name="boosts_used"
-                  min="0"
+                  maxLength={3}
                   value={formData.boosts_used}
                   onChange={handleChange}
                   placeholder="Energy Drink / Painkiller / Adrenaline..."
@@ -851,20 +925,20 @@ export const PlayerInputPage = () => {
               <div className="flex items-center justify-between">
                 <label className="text-xs font-gaming uppercase tracking-wider text-zinc-900 dark:text-white font-bold flex items-center gap-2">
                   <Camera className="w-4 h-4 text-red-600" />
-                  <span>BUKTI SCREENSHOT PERTANDINGAN (OPSIONAL):</span>
+                  <span>BUKTI SCREENSHOT PERTANDINGAN (WAJIB):</span>
                 </label>
-                <span className="text-[10px] text-zinc-500 font-mono">
-                  WWCD / Match Result Summary
+                <span className="text-[10px] text-red-600 font-mono font-bold">
+                  Wajib • WWCD / Match Result
                 </span>
               </div>
               <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-snug">
-                Lampirkan tangkapan layar (screenshot) layar akhir pertandingan Anda untuk verifikasi resmi. Manajer tim dapat melihat bukti asli ini langsung pada Kartu Scout Vision.
+                Lampirkan tangkapan layar (screenshot) layar akhir pertandingan Anda sebagai bukti validasi statistik resmi. Manajer tim dapat melihat bukti asli ini langsung pada Kartu Scout Vision.
               </p>
 
               <input
                 ref={screenshotInputRef}
                 type="file"
-                accept="image/*"
+                accept=".jpg,.jpeg,.png,.svg,.webp,image/jpeg,image/png,image/svg+xml,image/webp"
                 onChange={handleScreenshotChange}
                 className="hidden"
               />
@@ -924,7 +998,7 @@ export const PlayerInputPage = () => {
                       {compressingImage ? "Mengompresi Gambar..." : "Klik untuk Unggah Screenshot Pertandingan"}
                     </span>
                     <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
-                      Format PNG, JPG, JPEG (Otomatis dikompres ke resolusi efisien)
+                      Hanya format gambar: JPG, JPEG, PNG, SVG, WEBP (Bukan MP4, PDF, atau Word)
                     </p>
                   </div>
                 </div>
@@ -1295,6 +1369,15 @@ export const PlayerInputPage = () => {
         isOpen={showSuccessModal}
         onClose={() => setShowSuccessModal(false)}
         message="Statistik berhasil diinput dan dihitung!"
+      />
+
+      {/* Popup Error Validasi Otomatis */}
+      <SimpleToastNotification
+        isOpen={errorToastOpen}
+        onClose={() => setErrorToastOpen(false)}
+        message={error}
+        variant="error"
+        duration={5000}
       />
     </div>
   );

@@ -10,14 +10,16 @@
  */
 
 import React, { useEffect } from "react";
-import { CheckCircle2, X } from "lucide-react";
+import { CheckCircle2, AlertCircle, X } from "lucide-react";
 
 export const SimpleToastNotification = ({
   isOpen,
   message,
   onClose,
   duration = 3500,
+  variant = "success",
 }) => {
+  const isError = variant === "error";
   useEffect(() => {
     if (!isOpen) return;
     const timer = setTimeout(() => {
@@ -29,15 +31,31 @@ export const SimpleToastNotification = ({
   if (!isOpen || !message) return null;
 
   return (
-    <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 w-auto max-w-lg px-4 animate-bounce-short">
-      <div className="flex items-center gap-3 px-4 py-2.5 rounded-full bg-white dark:bg-zinc-900 text-black dark:text-white border border-zinc-300 dark:border-zinc-700 shadow-2xl backdrop-blur-md">
-        {/* Icon Checklist Hijau Bersih */}
-        <div className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-          <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+    <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[100] w-[92vw] sm:w-auto max-w-lg px-2 sm:px-4 animate-bounce-short">
+      <div
+        className={`flex items-center gap-3 px-4 py-2.5 rounded-2xl sm:rounded-full bg-white dark:bg-zinc-900 text-black dark:text-white shadow-2xl backdrop-blur-md border ${
+          isError
+            ? "border-red-500/60 dark:border-red-500/60"
+            : "border-zinc-300 dark:border-zinc-700"
+        }`}
+      >
+        {/* Icon Status */}
+        <div
+          className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
+            isError
+              ? "bg-red-500/20 text-red-600 dark:text-red-400"
+              : "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400"
+          }`}
+        >
+          {isError ? (
+            <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400" />
+          ) : (
+            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+          )}
         </div>
 
-        {/* Teks Sebaris Simpel & Jelas */}
-        <span className="text-sm font-semibold tracking-wide text-black dark:text-white whitespace-nowrap">
+        {/* Teks Jelas */}
+        <span className="text-xs sm:text-sm font-semibold tracking-wide text-black dark:text-white leading-snug">
           {message}
         </span>
 
