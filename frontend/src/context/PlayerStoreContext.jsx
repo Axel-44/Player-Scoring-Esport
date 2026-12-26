@@ -834,14 +834,43 @@ export const PlayerStoreProvider = ({ children }) => {
   const isNotifForCurrentPlayer = (n) => {
     if (!n) return false;
     if (n.type === "welcome") return true;
-    if (n.targetUserId) {
-      return Boolean(user?.id && n.targetUserId === user.id);
+
+    const targetIgnMatches =
+      Boolean(n.targetIgn && currentPlayerIgn) &&
+      String(n.targetIgn).toLowerCase().trim() === currentPlayerIgn;
+    const targetUserMatches =
+      Boolean(n.targetUserId && user?.id) &&
+      String(n.targetUserId) === String(user.id);
+
+    if (n.targetUserId || n.targetIgn) {
+      return targetUserMatches || targetIgnMatches;
     }
-    if (n.targetIgn) {
-      return Boolean(currentPlayerIgn && n.targetIgn.toLowerCase().trim() === currentPlayerIgn);
-    }
+
+    // Record lama/tanpa target tetap kompatibel dengan akun demo bawaan.
     return (user?.email || "").toLowerCase().trim() === "player@esports-talent.id";
   };
+
+  useEffect(() => {
+    const syncRecruitmentData = (event) => {
+      if (event.key === NOTIFICATIONS_STORAGE_KEY) {
+        try {
+          const parsed = event.newValue ? JSON.parse(event.newValue) : null;
+          if (Array.isArray(parsed)) setPlayerNotifications(parsed);
+        } catch {}
+      }
+
+      if (event.key === MANAGER_NOTIFICATIONS_STORAGE_KEY) {
+        try {
+          const parsed = event.newValue ? JSON.parse(event.newValue) : null;
+          if (Array.isArray(parsed)) setManagerNotifications(parsed);
+        } catch {}
+      }
+
+    };
+
+    window.addEventListener("storage", syncRecruitmentData);
+    return () => window.removeEventListener("storage", syncRecruitmentData);
+  }, []);
 
   // Notifikasi dinamis sesuai peran (role) pengguna aktif saat ini
   const notifications = isManager
@@ -1851,6 +1880,19 @@ export const PlayerStoreProvider = ({ children }) => {
     return [];
   });
 
+  useEffect(() => {
+    const syncSquadInvites = (event) => {
+      if (event.key !== SQUAD_INVITES_STORAGE_KEY) return;
+      try {
+        const parsed = event.newValue ? JSON.parse(event.newValue) : null;
+        if (Array.isArray(parsed)) setSquadInvites(parsed);
+      } catch {}
+    };
+
+    window.addEventListener("storage", syncSquadInvites);
+    return () => window.removeEventListener("storage", syncSquadInvites);
+  }, []);
+
   const saveSquadInvites = (updater) => {
     setSquadInvites((prev) => {
       const next = typeof updater === "function" ? updater(prev) : updater;
@@ -2111,11 +2153,15 @@ export const PlayerStoreProvider = ({ children }) => {
     ? []
     : squadInvites.filter((inv) => {
         if (inv.status !== "pending") return false;
-        if (inv.playerUserId && user?.id) return inv.playerUserId === user.id;
-        if (inv.playerIgn && currentPlayerIgn) {
-          return inv.playerIgn.toLowerCase().trim() === currentPlayerIgn;
-        }
-        return false;
+
+        const userMatches =
+          Boolean(inv.playerUserId && user?.id) &&
+          String(inv.playerUserId) === String(user.id);
+        const ignMatches =
+          Boolean(inv.playerIgn && currentPlayerIgn) &&
+          String(inv.playerIgn).toLowerCase().trim() === currentPlayerIgn;
+
+        return userMatches || ignMatches;
       });
 
   const value = {
