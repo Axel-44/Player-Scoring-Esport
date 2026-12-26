@@ -383,3 +383,71 @@ CREATE POLICY "User dapat memperbarui status baca notifikasinya"
     ON public.notifications FOR UPDATE
     TO authenticated
     USING (auth.uid() = recipient_id);
+
+-- ==============================================================================
+-- 10. TABEL TEAM_INVITES (Tawaran rekrutmen lintas akun/browser)
+-- ==============================================================================
+CREATE TABLE IF NOT EXISTS public.team_invites (
+    id TEXT PRIMARY KEY,
+    team_id UUID,
+    team_name TEXT NOT NULL,
+    team_tag TEXT,
+    manager_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE,
+    manager_phone TEXT,
+    player_id TEXT,
+    player_user_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+    player_ign TEXT NOT NULL,
+    player_role TEXT,
+    player_score NUMERIC(5, 2),
+    player_avatar TEXT,
+    status TEXT NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'accepted', 'declined')),
+    created_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_team_invites_player_user
+    ON public.team_invites (player_user_id);
+CREATE INDEX IF NOT EXISTS idx_team_invites_player_ign
+    ON public.team_invites (player_ign);
+CREATE INDEX IF NOT EXISTS idx_team_invites_status
+    ON public.team_invites (status);
+
+ALTER TABLE public.team_invites ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Manager dapat mengirim tawaran squad" ON public.team_invites;
+CREATE POLICY "Manager dapat mengirim tawaran squad"
+    ON public.team_invites FOR INSERT
+    TO authenticated
+    WITH CHECK (auth.uid() = manager_id);
+
+DROP POLICY IF EXISTS "Manager dapat melihat tawaran yang dikirim" ON public.team_invites;
+CREATE POLICY "Manager dapat melihat tawaran yang dikirim"
+    ON public.team_invites FOR SELECT
+    TO authenticated
+    USING (auth.uid() = manager_id);
+
+DROP POLICY IF EXISTS "Player dapat melihat tawaran yang ditujukan" ON public.team_invites;
+CREATE POLICY "Player dapat melihat tawaran yang ditujukan"
+    ON public.team_invites FOR SELECT
+    TO authenticated
+    USING (
+        auth.uid() = player_user_id
+        OR EXISTS (
+            SELECT 1 FROM public.profiles p
+            WHERE p.id = auth.uid()
+              AND lower(p.ign) = lower(team_invites.player_ign)
+        )
+    );
+
+DROP POLICY IF EXISTS "Player dapat merespons tawaran yang ditujukan" ON public.team_invites;
+CREATE POLICY "Player dapat merespons tawaran yang ditujukan"
+    ON public.team_invites FOR UPDATE
+    TO authenticated
+    USING (
+        auth.uid() = player_user_id
+        OR EXISTS (
+            SELECT 1 FROM public.profiles p
+            WHERE p.id = auth.uid()
+              AND lower(p.ign) = lower(team_invites.player_ign)
+        )
+    );

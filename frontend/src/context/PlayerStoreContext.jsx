@@ -1893,6 +1893,97 @@ export const PlayerStoreProvider = ({ children }) => {
     return () => window.removeEventListener("storage", syncSquadInvites);
   }, []);
 
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || !user?.id) return;
+
+    const fetchCloudInvites = async () => {
+      try {
+        const { data, error } = await supabase
+          .from("team_invites")
+          .select("*")
+          .order("created_at", { ascending: false });
+
+        if (error) {
+          console.warn("Gagal mengambil tawaran squad dari Supabase:", error);
+          return;
+        }
+
+        const cloudInvites = (data || []).map((inv) => ({
+          id: inv.id,
+          teamId: inv.team_id,
+          teamName: inv.team_name,
+          teamTag: inv.team_tag,
+          managerId: inv.manager_id,
+          managerPhone: inv.manager_phone,
+          playerId: inv.player_id,
+          playerUserId: inv.player_user_id,
+          playerIgn: inv.player_ign,
+          playerRole: inv.player_role,
+          playerScore: inv.player_score,
+          playerAvatar: inv.player_avatar,
+          status: inv.status,
+          createdAt: inv.created_at,
+        }));
+
+        setSquadInvites((prev) => {
+          const merged = new Map();
+          [...prev, ...cloudInvites].forEach((inv) => merged.set(inv.id, inv));
+          const next = Array.from(merged.values());
+          try {
+            localStorage.setItem(SQUAD_INVITES_STORAGE_KEY, JSON.stringify(next));
+          } catch {}
+          return next;
+        });
+
+        setPlayerNotifications((prev) => {
+          const next = [...prev];
+          cloudInvites.forEach((inv) => {
+            if (inv.status !== "pending") return;
+            if (next.some((n) => n.inviteId === inv.id)) return;
+            next.unshift({
+              id: `notif-offer-${inv.id}`,
+              type: "squad_offer",
+              inviteId: inv.id,
+              targetUserId: inv.playerUserId || null,
+              targetIgn: inv.playerIgn,
+              senderName: `Manajer ${inv.teamName}`,
+              teamName: inv.teamName,
+              teamTag: inv.teamTag,
+              managerPhone: inv.managerPhone || "",
+              title: `Tawaran Resmi Gabung Squad: ${inv.teamName}`,
+              message: `Tim ${inv.teamName} (${inv.teamTag || ""}) mengundang Anda (${inv.playerIgn}) untuk bergabung ke roster aktif.`,
+              timestamp: "Baru saja",
+              read: false,
+              actionUrl: `/teams?team=${encodeURIComponent(inv.teamName)}`,
+              actionLabel: "Lihat Tim Pengundang",
+            });
+          });
+          try {
+            localStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(next));
+          } catch {}
+          return next;
+        });
+      } catch (e) {
+        console.warn("Sinkronisasi tawaran cloud gagal:", e);
+      }
+    };
+
+    fetchCloudInvites();
+
+    const channel = supabase
+      .channel("team_invites_changes")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "team_invites" },
+        fetchCloudInvites
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user?.id, isSupabaseConfigured]);
+
   const saveSquadInvites = (updater) => {
     setSquadInvites((prev) => {
       const next = typeof updater === "function" ? updater(prev) : updater;
@@ -1965,6 +2056,35 @@ export const PlayerStoreProvider = ({ children }) => {
 
     saveSquadInvites((prev) => [newInvite, ...prev]);
 
+    if (isSupabaseConfigured && supabase && user?.id) {
+      const isUuid = (value) =>
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+          String(value || "")
+        );
+      supabase
+        .from("team_invites")
+        .insert({
+          id: inviteId,
+          team_id: isUuid(newInvite.teamId) ? newInvite.teamId : null,
+          team_name: newInvite.teamName,
+          team_tag: newInvite.teamTag,
+          manager_id: user.id,
+          manager_phone: newInvite.managerPhone,
+          player_id: newInvite.playerId,
+          player_user_id: isUuid(newInvite.playerUserId) ? newInvite.playerUserId : null,
+          player_ign: newInvite.playerIgn,
+          player_role: newInvite.playerRole,
+          player_score: newInvite.playerScore,
+          player_avatar: newInvite.playerAvatar,
+          status: "pending",
+        })
+        .then(({ error }) => {
+          if (error) {
+            console.warn("Gagal mengirim tawaran squad ke Supabase:", error);
+          }
+        });
+    }
+
     // Kirim notifikasi tawaran resmi ke sisi Player
     const offerNotif = {
       id: `notif-offer-${Date.now()}`,
@@ -2007,6 +2127,18 @@ export const PlayerStoreProvider = ({ children }) => {
     saveSquadInvites((prev) =>
       prev.map((inv) => (inv.id === inviteId ? { ...inv, status: nextStatus } : inv))
     );
+
+    if (isSupabaseConfigured && supabase) {
+      supabase
+        .from("team_invites")
+        .update({ status: nextStatus })
+        .eq("id", inviteId)
+        .then(({ error }) => {
+          if (error) {
+            console.warn("Gagal memperbarui status tawaran squad di Supabase:", error);
+          }
+        });
+    }
 
     // Tandai notifikasi sebagai sudah dibaca & simpan status respons
     setPlayerNotifications((prev) => {
