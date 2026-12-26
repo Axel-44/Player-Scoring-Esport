@@ -25,11 +25,21 @@ import {
   Flame,
   ArrowRight,
   Printer,
+  TrendingUp,
 } from "lucide-react";
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+} from "recharts";
 import { ScoutingReportModal } from "./ScoutingReportModal";
 
 export const PlayerDetailModal = ({ player, onClose }) => {
-  const { role } = useAuth();
+  const { user, role } = useAuth();
   const isManager = String(role || "").toLowerCase().trim() === "manager";
   const {
     addToShortlist,
@@ -56,8 +66,10 @@ export const PlayerDetailModal = ({ player, onClose }) => {
   // Cek apakah pemain yang sedang dibuka adalah akun atlet saat ini
   const isCurrentCandidateUser = Boolean(
     activePlayer?.is_current_user ||
-    (playerProfile?.ign && (activePlayer?.IGN || "").toLowerCase().trim() === playerProfile.ign.toLowerCase().trim()) ||
-    (activePlayer?.Player_ID && String(activePlayer.Player_ID).startsWith("USR-"))
+    (user?.id && activePlayer?.user_id && activePlayer.user_id === user.id) ||
+    (!activePlayer?.user_id &&
+      playerProfile?.ign &&
+      (activePlayer?.IGN || "").toLowerCase().trim() === playerProfile.ign.toLowerCase().trim())
   );
 
   // Temukan seluruh sesi match yang di-upload oleh kandidat ini
@@ -66,10 +78,10 @@ export const PlayerDetailModal = ({ player, onClose }) => {
     const playerIgn = (activePlayer.IGN || "").toLowerCase().trim();
 
     if (isCurrentCandidateUser && playerHistory && playerHistory.length > 0) {
-      // Petakan 4 riwayat sesi atlet agar lengkap ditampilkan di tab Sesi Match
+      // Petakan riwayat sesi milik atlet yang sedang login
       return playerHistory.map((h, idx) => ({
         Player_ID: h.id || `MATCH-#${idx + 1}`,
-        IGN: playerProfile?.ign || activePlayer.IGN || "HIRAKO SHINJI",
+        IGN: playerProfile?.ign || activePlayer.IGN || "Player",
         Map: h.map || "Erangel",
         Tier: h.tier || "Crown",
         Kills: Number(h.kills ?? 0),
@@ -92,12 +104,47 @@ export const PlayerDetailModal = ({ player, onClose }) => {
       }));
     }
 
-    if (!playerIgn) return [activePlayer];
-    const matched = (players || []).filter(
-      (p) => (p.IGN || "").toLowerCase().trim() === playerIgn
-    );
-    return matched.length > 0 ? matched : [activePlayer];
+    const matched = (players || []).filter((p) => {
+      if (activePlayer.user_id && p.user_id) {
+        return p.user_id === activePlayer.user_id;
+      }
+      if (!playerIgn) return false;
+      return (p.IGN || "").toLowerCase().trim() === playerIgn;
+    });
+
+    // Deduplikasi berdasarkan ID unik sesi agar tidak ada sesi kembar
+    const seenIds = new Set();
+    const uniqueMatched = [];
+    for (const m of matched) {
+      const key = m.id ? String(m.id) : String(m.Player_ID);
+      if (!seenIds.has(key)) {
+        seenIds.add(key);
+        uniqueMatched.push(m);
+      }
+    }
+
+    return uniqueMatched.length > 0 ? uniqueMatched : [activePlayer];
   }, [activePlayer, players, playerHistory, playerProfile, isCurrentCandidateUser]);
+
+  // Data grafik perkembangan skor antar sesi (kronologis dari sesi terlama ke terbaru)
+  const sessionChartData = React.useMemo(() => {
+    if (!candidateMatches || candidateMatches.length === 0) return [];
+    const chronological = [...candidateMatches].reverse();
+    return chronological.map((m, idx) => ({
+      session: `Sesi ${idx + 1}`,
+      id: m.Player_ID,
+      score: Number(Number(m.Player_Score || 0).toFixed(1)),
+      kills: Number(m.Kills || 0),
+      map: m.Map || "Erangel",
+    }));
+  }, [candidateMatches]);
+
+  const sessionTrendDelta = React.useMemo(() => {
+    if (sessionChartData.length < 2) return null;
+    const first = sessionChartData[0].score;
+    const last = sessionChartData[sessionChartData.length - 1].score;
+    return Number((last - first).toFixed(1));
+  }, [sessionChartData]);
 
   // Agregat statistik seluruh sesi upload
   const avgScore = React.useMemo(() => {
@@ -330,6 +377,81 @@ export const PlayerDetailModal = ({ player, onClose }) => {
               <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 text-center">
                 <span className="text-[10px] text-zinc-500 dark:text-zinc-400 font-mono uppercase">Rata-rata Damage</span>
                 <p className="text-xl font-gaming font-bold text-zinc-900 dark:text-white mt-0.5">{avgDamage}</p>
+              </div>
+            </div>
+
+            {/* Grafik Perkembangan Performa Sesi */}
+            <div className="p-4 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-xs font-gaming font-bold text-zinc-900 dark:text-white tracking-wider uppercase flex items-center gap-2">
+                    <TrendingUp className="w-4 h-4 text-red-600" />
+                    <span>Grafik Perkembangan Performa ({activePlayer.IGN || "Kandidat"})</span>
+                  </h4>
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                    Tren naik-turun Skor XGBoost dari setiap sesi pertandingan untuk evaluasi konsistensi scouting.
+                  </p>
+                </div>
+                {sessionTrendDelta !== null && (
+                  <span
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-mono font-bold border ${
+                      sessionTrendDelta > 0
+                        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
+                        : sessionTrendDelta < 0
+                        ? "bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/30"
+                        : "bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border-zinc-300 dark:border-zinc-700"
+                    }`}
+                  >
+                    {sessionTrendDelta > 0 ? `+${sessionTrendDelta}` : sessionTrendDelta} PTS
+                  </span>
+                )}
+              </div>
+
+              <div className="h-48 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={sessionChartData} margin={{ top: 10, right: 16, left: -16, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="sessionScoreGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#dc2626" stopOpacity={0.45} />
+                        <stop offset="95%" stopColor="#dc2626" stopOpacity={0.02} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(113, 113, 122, 0.2)" />
+                    <XAxis
+                      dataKey="session"
+                      stroke="#71717a"
+                      tick={{ fill: "#71717a", fontSize: 10 }}
+                    />
+                    <YAxis
+                      domain={[0, 100]}
+                      stroke="#71717a"
+                      tick={{ fill: "#71717a", fontSize: 10 }}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: "rgba(24, 24, 27, 0.95)",
+                        borderColor: "#dc2626",
+                        borderRadius: "10px",
+                        color: "#fff",
+                        fontSize: "11px",
+                      }}
+                      formatter={(value, _name, props) => [
+                        `${value} PTS (${props?.payload?.kills ?? 0} Kills • ${props?.payload?.map ?? "-"})`,
+                        "Skor XGBoost",
+                      ]}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="score"
+                      stroke="#dc2626"
+                      strokeWidth={2.5}
+                      fillOpacity={1}
+                      fill="url(#sessionScoreGrad)"
+                      dot={{ fill: "#dc2626", stroke: "#ffffff", strokeWidth: 1.5, r: 4 }}
+                      activeDot={{ r: 6, fill: "#ef4444" }}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
               </div>
             </div>
 

@@ -1067,11 +1067,11 @@ export const LeaderboardPage = ({ hideHeroSlider = false }) => {
                   </div>
                 </div>
 
-                {/* Mini Performance Curve Chart */}
+                {/* Mini Performance Bar Chart */}
                 <div className="p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-950/90 border border-zinc-200 dark:border-zinc-800 space-y-2">
                   <div className="flex items-center justify-between text-[11px]">
                     <span className="font-gaming uppercase text-zinc-500 dark:text-zinc-400">
-                      Kurva Metrik Performa
+                      Diagram Metrik Performa
                     </span>
                     <span className="font-mono text-red-600 font-bold">
                       {Number(spotlightPlayer.Player_Score).toFixed(1)} PTS
@@ -1079,16 +1079,10 @@ export const LeaderboardPage = ({ hideHeroSlider = false }) => {
                   </div>
                   <div className="h-24 w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart
+                      <BarChart
                         data={spotlightChartData}
-                        margin={{ top: 5, right: 10, left: -20, bottom: 0 }}
+                        margin={{ top: 6, right: 8, left: -20, bottom: 0 }}
                       >
-                        <defs>
-                          <linearGradient id="redCurve" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#dc2626" stopOpacity={0.5} />
-                            <stop offset="95%" stopColor="#dc2626" stopOpacity={0.0} />
-                          </linearGradient>
-                        </defs>
                         <XAxis
                           dataKey="metric"
                           tick={{ fill: "#71717a", fontSize: 9 }}
@@ -1097,6 +1091,7 @@ export const LeaderboardPage = ({ hideHeroSlider = false }) => {
                         />
                         <YAxis hide domain={[0, 100]} />
                         <Tooltip
+                          cursor={{ fill: "rgba(220, 38, 38, 0.08)" }}
                           contentStyle={{
                             backgroundColor: "#18181b",
                             borderColor: "#dc2626",
@@ -1104,18 +1099,15 @@ export const LeaderboardPage = ({ hideHeroSlider = false }) => {
                             fontSize: "11px",
                             color: "#ffffff",
                           }}
+                          formatter={(value) => [`${value} / 100`, "Nilai"]}
                         />
-                        <Area
-                          type="monotone"
+                        <Bar
                           dataKey="value"
-                          stroke="#dc2626"
-                          strokeWidth={2}
-                          fillOpacity={1}
-                          fill="url(#redCurve)"
-                          dot={{ fill: "#dc2626", r: 3 }}
-                          activeDot={{ r: 5, fill: "#ef4444" }}
+                          fill="#dc2626"
+                          radius={[4, 4, 0, 0]}
+                          maxBarSize={26}
                         />
-                      </AreaChart>
+                      </BarChart>
                     </ResponsiveContainer>
                   </div>
                 </div>
