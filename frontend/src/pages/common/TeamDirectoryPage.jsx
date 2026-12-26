@@ -7,7 +7,8 @@
  * Mode Terang: Semua teks berwarna HITAM.
  */
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { usePlayerStore } from "../../context/PlayerStoreContext";
@@ -31,6 +32,8 @@ import { getPlayerAvatar } from "../../utils/avatarUtils";
 
 export const TeamDirectoryPage = () => {
   const { user, role } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const highlightedTeamParam = searchParams.get("team") || "";
   const {
     registeredTeams,
     fetchRegisteredTeams,
@@ -62,9 +65,15 @@ export const TeamDirectoryPage = () => {
   const playerIGN = playerProfile?.ign || user?.user_metadata?.full_name || user?.email?.split("@")[0] || "Player";
 
   // State Filter
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(highlightedTeamParam);
   const [roleFilter, setRoleFilter] = useState("all");
   const [onlyOpenRecruit, setOnlyOpenRecruit] = useState(false);
+
+  useEffect(() => {
+    if (highlightedTeamParam) {
+      setSearchQuery(highlightedTeamParam);
+    }
+  }, [highlightedTeamParam]);
   const [onlyWishlist, setOnlyWishlist] = useState(false);
 
   // Filter Data Tim
@@ -181,6 +190,25 @@ export const TeamDirectoryPage = () => {
           </div>
         </div>
       </div>
+
+      {/* Banner Highlight Jika Dibuka dari Link Notifikasi Tim Spesifik */}
+      {highlightedTeamParam && (
+        <div className="p-3.5 rounded-2xl bg-red-600/10 border border-red-600/30 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-xs font-mono text-zinc-900 dark:text-white">
+            Menampilkan tim pengundang: <strong className="text-red-600 font-gaming uppercase">{highlightedTeamParam}</strong>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setSearchQuery("");
+              setSearchParams({});
+            }}
+            className="px-3 py-1.5 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-xs font-gaming font-bold text-zinc-800 dark:text-zinc-200 hover:border-red-600 transition-colors cursor-pointer"
+          >
+            Tampilkan Semua Tim
+          </button>
+        </div>
+      )}
 
       {/* =========================================================================
           FILTER & KONTROL PENCARIAN (Font Poppins Jelas)
@@ -321,10 +349,18 @@ export const TeamDirectoryPage = () => {
               ? team.neededRoles
               : [team.recruitmentRole || "Rusher / Fragger"];
 
+            const isHighlightedTeam =
+              highlightedTeamParam &&
+              (team.name || "").toLowerCase().trim() === highlightedTeamParam.toLowerCase().trim();
+
             return (
               <div
                 key={team.id}
-                className="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-800 p-4 sm:p-6 flex flex-col justify-between space-y-4 sm:space-y-5 shadow-sm hover:shadow-lg hover:border-zinc-400 dark:hover:border-zinc-700 transition-all duration-200"
+                className={`rounded-2xl bg-white dark:bg-zinc-900 border p-4 sm:p-6 flex flex-col justify-between space-y-4 sm:space-y-5 shadow-sm hover:shadow-lg transition-all duration-200 ${
+                  isHighlightedTeam
+                    ? "border-red-600 ring-2 ring-red-600/30"
+                    : "border-zinc-300 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-700"
+                }`}
               >
                 <div className="space-y-4">
                   

@@ -824,8 +824,29 @@ export const PlayerStoreProvider = ({ children }) => {
     return DEFAULT_MANAGER_NOTIFICATIONS;
   });
 
+  // Filter notifikasi agar akun Player hanya melihat pesan yang diperuntukkan bagi dirinya sendiri
+  const currentPlayerIgn = (
+    playerProfile?.ign ||
+    user?.user_metadata?.full_name ||
+    ""
+  ).toLowerCase().trim();
+
+  const isNotifForCurrentPlayer = (n) => {
+    if (!n) return false;
+    if (n.type === "welcome") return true;
+    if (n.targetUserId) {
+      return Boolean(user?.id && n.targetUserId === user.id);
+    }
+    if (n.targetIgn) {
+      return Boolean(currentPlayerIgn && n.targetIgn.toLowerCase().trim() === currentPlayerIgn);
+    }
+    return (user?.email || "").toLowerCase().trim() === "player@esports-talent.id";
+  };
+
   // Notifikasi dinamis sesuai peran (role) pengguna aktif saat ini
-  const notifications = isManager ? managerNotifications : playerNotifications;
+  const notifications = isManager
+    ? managerNotifications
+    : playerNotifications.filter(isNotifForCurrentPlayer);
 
   const markAllNotificationsAsRead = () => {
     if (isManager) {
@@ -838,7 +859,7 @@ export const PlayerStoreProvider = ({ children }) => {
       });
     } else {
       setPlayerNotifications((prev) => {
-        const updated = prev.map((n) => ({ ...n, read: true }));
+        const updated = prev.map((n) => (isNotifForCurrentPlayer(n) ? { ...n, read: true } : n));
         try {
           localStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(updated));
         } catch {}
@@ -1684,19 +1705,22 @@ export const PlayerStoreProvider = ({ children }) => {
     setShortlist((prev) => [newItem, ...prev]);
 
     // 1. Memicu Notifikasi Resmi ke Sisi Player (Pesan Pribadi dari Manajer)
+    const inviteTeamName = managerTeam?.name || "Apex Predator Esports";
     const playerNotifItem = {
       id: `notif-${Date.now()}`,
       type: "shortlist",
-      senderName: `Coach / Manajer ${managerTeam?.name || "Apex Predator Esports"}`,
-      teamName: managerTeam?.name || "Apex Predator Esports",
+      targetUserId: player.user_id || null,
+      targetIgn: (player.IGN || player.ign || player.Player_ID || "").trim(),
+      senderName: `Coach / Manajer ${inviteTeamName}`,
+      teamName: inviteTeamName,
       teamTag: managerTeam?.tag || "APX",
       managerPhone: managerTeam?.contactPhone || "",
-      title: `Undangan Masuk Daftar Incaran & Scrim: ${managerTeam?.name || "Apex Predator Esports"}`,
-      message: customMessage?.trim() || `Manajer ${managerTeam?.name} baru saja menandai profil Anda (${player.IGN || player.Player_ID}) ke dalam daftar incaran scouting & rekrutmen!`,
+      title: `Undangan Masuk Daftar Incaran & Scrim: ${inviteTeamName}`,
+      message: customMessage?.trim() || `Manajer ${inviteTeamName} baru saja menandai profil Anda (${player.IGN || player.Player_ID}) ke dalam daftar incaran scouting & rekrutmen!`,
       timestamp: "Baru saja",
       read: false,
-      actionUrl: "/teams",
-      actionLabel: "Lihat Profil Tim & Hubungi",
+      actionUrl: `/teams?team=${encodeURIComponent(inviteTeamName)}`,
+      actionLabel: "Lihat Tim Pengundang",
     };
     setPlayerNotifications((prev) => {
       const updated = [playerNotifItem, ...prev];
@@ -1914,8 +1938,8 @@ export const PlayerStoreProvider = ({ children }) => {
       message: `Selamat! Tim ${teamName} (${newInvite.teamTag}) mengundang Anda (${newInvite.playerIgn}) untuk resmi bergabung ke Roster Aktif mereka. Setujui tawaran agar nama Anda tampil di Bursa & Roster Tim.`,
       timestamp: "Baru saja",
       read: false,
-      actionUrl: "/teams",
-      actionLabel: "Lihat Profil Tim",
+      actionUrl: `/teams?team=${encodeURIComponent(teamName)}`,
+      actionLabel: "Lihat Tim Pengundang",
     };
 
     setPlayerNotifications((prev) => {
@@ -2083,6 +2107,17 @@ export const PlayerStoreProvider = ({ children }) => {
     return Array.from(membersMap.values());
   };
 
+  const pendingOffersForCurrentPlayer = isManager
+    ? []
+    : squadInvites.filter((inv) => {
+        if (inv.status !== "pending") return false;
+        if (inv.playerUserId && user?.id) return inv.playerUserId === user.id;
+        if (inv.playerIgn && currentPlayerIgn) {
+          return inv.playerIgn.toLowerCase().trim() === currentPlayerIgn;
+        }
+        return false;
+      });
+
   const value = {
     players,
     shortlist,
@@ -2113,6 +2148,7 @@ export const PlayerStoreProvider = ({ children }) => {
     isTeamWishlisted,
     // Tawaran & Persetujuan Roster Squad
     squadInvites,
+    pendingOffersForCurrentPlayer,
     sendSquadOffer,
     respondToSquadOffer,
     cancelSquadOffer,

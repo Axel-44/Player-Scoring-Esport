@@ -41,6 +41,7 @@ import {
   Gamepad2,
   CheckCircle,
   Bell,
+  Phone,
 } from "lucide-react";
 
 export const PlayerDashboard = () => {
@@ -54,6 +55,8 @@ export const PlayerDashboard = () => {
     players,
     notifications,
     unreadNotificationsCount,
+    pendingOffersForCurrentPlayer,
+    respondToSquadOffer,
   } = usePlayerStore();
 
   const activeIGN =
@@ -209,6 +212,79 @@ export const PlayerDashboard = () => {
             <span>{notifications[0].actionLabel || "Buka Pesan"}</span>
             <ChevronRight className="w-3.5 h-3.5" />
           </Link>
+        </div>
+      )}
+
+      {/* Tawaran Resmi Masuk Squad (Khusus Player yang Diundang) */}
+      {pendingOffersForCurrentPlayer && pendingOffersForCurrentPlayer.length > 0 && (
+        <div className="space-y-3">
+          {pendingOffersForCurrentPlayer.map((offer) => {
+            const waDigits = String(offer.managerPhone || "").replace(/[^0-9+]/g, "");
+            const waNumber = waDigits.startsWith("+62")
+              ? waDigits.slice(1)
+              : waDigits.startsWith("0")
+              ? "62" + waDigits.slice(1)
+              : waDigits.replace(/^\+/, "");
+            const waHref = waNumber
+              ? `https://wa.me/${waNumber}?text=${encodeURIComponent(
+                  `Halo Manajer ${offer.teamName}, saya ${activeIGN} ingin menindaklanjuti tawaran bergabung ke roster tim Anda.`
+                )}`
+              : null;
+
+            return (
+              <div
+                key={offer.id}
+                className="p-5 rounded-2xl bg-gradient-to-r from-red-600/15 via-red-600/5 to-transparent border border-red-600/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm"
+              >
+                <div className="space-y-1">
+                  <div className="inline-flex items-center gap-1.5 text-[11px] font-gaming font-bold text-red-600 uppercase tracking-wider">
+                    <Bell className="w-3.5 h-3.5" />
+                    <span>Tawaran Resmi Gabung Roster Tim</span>
+                  </div>
+                  <h3 className="text-base font-gaming font-black text-zinc-900 dark:text-white uppercase">
+                    {offer.teamName} ({offer.teamTag})
+                  </h3>
+                  <p className="text-xs text-zinc-600 dark:text-zinc-300 font-mono">
+                    Manajer tim mengundang Anda untuk resmi bergabung ke Line-Up Roster Aktif dan tampil di Bursa & Roster Tim.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => respondToSquadOffer(offer.id, true)}
+                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-gaming font-bold uppercase cursor-pointer transition-colors shadow-sm"
+                  >
+                    Terima Gabung
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => respondToSquadOffer(offer.id, false)}
+                    className="px-4 py-2 rounded-xl bg-zinc-200 dark:bg-zinc-800 hover:bg-red-600 hover:text-white text-zinc-800 dark:text-zinc-200 text-xs font-gaming font-bold uppercase cursor-pointer transition-colors"
+                  >
+                    Tolak
+                  </button>
+                  {waHref && (
+                    <a
+                      href={waHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3.5 py-2 rounded-xl bg-emerald-600/15 hover:bg-emerald-600 text-emerald-700 dark:text-emerald-400 hover:text-white border border-emerald-500/30 text-xs font-gaming font-bold uppercase flex items-center gap-1.5 transition-colors"
+                    >
+                      <Phone className="w-3.5 h-3.5" />
+                      <span>WA Manajer</span>
+                    </a>
+                  )}
+                  <Link
+                    to={`/teams?team=${encodeURIComponent(offer.teamName)}`}
+                    className="px-3.5 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-xs font-gaming font-bold uppercase text-zinc-800 dark:text-zinc-200 hover:border-red-600 transition-colors"
+                  >
+                    Lihat Tim &rarr;
+                  </Link>
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
 
