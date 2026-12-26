@@ -51,6 +51,8 @@ export const MainLayout = () => {
     markAllNotificationsAsRead,
     markNotificationAsRead,
     removeNotification,
+    squadInvites,
+    respondToSquadOffer,
   } = usePlayerStore();
   const navigate = useNavigate();
   const location = useLocation();
@@ -695,6 +697,69 @@ export const MainLayout = () => {
                           <p className="text-xs font-mono text-zinc-600 dark:text-zinc-300 leading-relaxed">
                             {notif.message}
                           </p>
+
+                          {/* Aksi Terima / Tolak Tawaran Squad + Tombol WhatsApp Manajer */}
+                          {(() => {
+                            const inv = notif.inviteId
+                              ? (squadInvites || []).find((i) => i.id === notif.inviteId)
+                              : null;
+                            const offerStatus = inv?.status || notif.offerStatus;
+                            const waDigits = String(notif.managerPhone || "").replace(/[^0-9+]/g, "");
+                            const waNumber = waDigits.startsWith("+62")
+                              ? waDigits.slice(1)
+                              : waDigits.startsWith("0")
+                              ? "62" + waDigits.slice(1)
+                              : waDigits.replace(/^\+/, "");
+                            const waHref = waNumber
+                              ? `https://wa.me/${waNumber}?text=${encodeURIComponent(
+                                  `Halo Manajer ${notif.teamName || ""}, saya ingin menindaklanjuti undangan scouting / trial tim Anda.`
+                                )}`
+                              : null;
+
+                            return (
+                              <div className="flex flex-wrap items-center gap-2 pt-1">
+                                {notif.type === "squad_offer" && notif.inviteId && (
+                                  offerStatus === "accepted" ? (
+                                    <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-[10px] font-gaming font-bold uppercase">
+                                      Tawaran Diterima
+                                    </span>
+                                  ) : offerStatus === "declined" ? (
+                                    <span className="px-2.5 py-1 rounded-lg bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 text-[10px] font-gaming font-bold uppercase">
+                                      Tawaran Ditolak
+                                    </span>
+                                  ) : (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() => respondToSquadOffer(notif.inviteId, true)}
+                                        className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-gaming font-bold uppercase cursor-pointer transition-colors"
+                                      >
+                                        Terima Gabung
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => respondToSquadOffer(notif.inviteId, false)}
+                                        className="px-2.5 py-1 rounded-lg bg-zinc-200 dark:bg-zinc-800 hover:bg-red-600 hover:text-white text-zinc-700 dark:text-zinc-300 text-[10px] font-gaming font-bold uppercase cursor-pointer transition-colors"
+                                      >
+                                        Tolak
+                                      </button>
+                                    </>
+                                  )
+                                )}
+
+                                {waHref && (
+                                  <a
+                                    href={waHref}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="px-2.5 py-1 rounded-lg bg-emerald-600/15 hover:bg-emerald-600 text-emerald-700 dark:text-emerald-400 hover:text-white border border-emerald-500/30 text-[10px] font-gaming font-bold uppercase transition-colors"
+                                  >
+                                    Hubungi WA Manajer
+                                  </a>
+                                )}
+                              </div>
+                            );
+                          })()}
 
                           <div className="pt-1 flex items-center justify-between text-[11px] font-mono">
                             <span className="text-zinc-500">

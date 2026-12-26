@@ -27,6 +27,7 @@ import {
   Target,
   Gamepad2,
 } from "lucide-react";
+import { getPlayerAvatar } from "../../utils/avatarUtils";
 
 export const TeamDirectoryPage = () => {
   const { user, role } = useAuth();
@@ -38,6 +39,7 @@ export const TeamDirectoryPage = () => {
     isTeamWishlisted,
     playerHistory,
     playerProfile,
+    getTeamRosterMembers,
   } = usePlayerStore();
 
   React.useEffect(() => {
@@ -473,6 +475,41 @@ export const TeamDirectoryPage = () => {
                         />
                       </div>
                     </div>
+
+                    {/* Line-Up Roster Aktif Tim (Pemain yang Sudah Menyetujui Tawaran) */}
+                    {(() => {
+                      const rosterMembers = typeof getTeamRosterMembers === "function"
+                        ? getTeamRosterMembers(team)
+                        : [];
+                      if (rosterMembers.length === 0) return null;
+                      return (
+                        <div className="pt-1.5 space-y-1.5">
+                          <span className="text-[11px] font-bold text-black dark:text-white uppercase tracking-wider block">
+                            Line-Up Roster Aktif:
+                          </span>
+                          <div className="flex flex-wrap gap-1.5">
+                            {rosterMembers.map((member) => (
+                              <div
+                                key={member.id || member.IGN}
+                                className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-xs"
+                              >
+                                <img
+                                  src={getPlayerAvatar(member)}
+                                  alt={member.IGN}
+                                  className="w-5 h-5 rounded-md object-cover object-top shrink-0"
+                                />
+                                <span className="font-gaming font-bold text-zinc-900 dark:text-white">
+                                  {member.IGN}
+                                </span>
+                                <span className="text-[10px] font-mono text-red-600 font-bold">
+                                  {Number(member.Player_Score || 0).toFixed(1)}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })()}
 
                     {/* Roles Dibutuhkan & Min Skor */}
                     {team.openRecruitment && (

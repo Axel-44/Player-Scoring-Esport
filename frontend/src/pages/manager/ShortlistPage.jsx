@@ -18,6 +18,9 @@ import {
   Printer,
   FileText,
   Users,
+  Phone,
+  UserPlus,
+  Clock,
 } from "lucide-react";
 import { getPlayerAvatar } from "../../utils/avatarUtils";
 import { ScoutingReportModal } from "../../components/modals/ScoutingReportModal";
@@ -30,11 +33,33 @@ export const ShortlistPage = () => {
     exportShortlistToCSV,
     players,
     addToShortlist,
+    managerTeam,
+    squadInvites,
+    sendSquadOffer,
+    getTeamRosterMembers,
   } = usePlayerStore();
   const [editingId, setEditingId] = useState(null);
   const [noteText, setNoteText] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [reportPlayer, setReportPlayer] = useState(null);
+  const [offerFeedback, setOfferFeedback] = useState("");
+
+  const activeRosterMembers = getTeamRosterMembers(managerTeam);
+
+  const formatPlayerWaUrl = (phone, ign) => {
+    if (!phone) return null;
+    const digits = String(phone).replace(/[^0-9+]/g, "");
+    if (!digits) return null;
+    const clean = digits.startsWith("+62")
+      ? digits.slice(1)
+      : digits.startsWith("0")
+      ? "62" + digits.slice(1)
+      : digits.replace(/^\+/, "");
+    const text = encodeURIComponent(
+      `Halo ${ign || "Player"}, kami dari tim ${managerTeam?.name || "Esports"} tertarik mengajak Anda trial / scrim bersama squad kami.`
+    );
+    return `https://wa.me/${clean}?text=${text}`;
+  };
 
   const handleStartEdit = (item) => {
     setEditingId(item.Player_ID);
@@ -145,6 +170,12 @@ export const ShortlistPage = () => {
             </div>
           </div>
 
+          {offerFeedback && (
+            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400 text-xs font-semibold">
+              {offerFeedback}
+            </div>
+          )}
+
           {/* Shortlist Table */}
           <div className="glass-panel rounded-2xl overflow-hidden border border-zinc-200 dark:border-zinc-800">
             <div className="overflow-x-auto">
@@ -251,19 +282,86 @@ export const ShortlistPage = () => {
 
                         {/* Actions */}
                         <td className="py-3.5 px-4 text-center">
-                          <div className="flex items-center justify-center gap-1">
+                          <div className="flex items-center justify-center gap-1.5">
+                            {(() => {
+                              const waHref = formatPlayerWaUrl(item.whatsapp, item.IGN);
+                              const ignNorm = (item.IGN || "").toLowerCase().trim();
+                              const isMember = activeRosterMembers.some(
+                                (m) =>
+                                  (item.user_id && m.user_id === item.user_id) ||
+                                  (ignNorm && (m.IGN || "").toLowerCase().trim() === ignNorm)
+                              );
+                              const isPending = (squadInvites || []).some(
+                                (inv) =>
+                                  inv.status === "pending" &&
+                                  (inv.teamId === managerTeam?.id ||
+                                    (inv.teamName || "").toLowerCase().trim() ===
+                                      (managerTeam?.name || "").toLowerCase().trim()) &&
+                                  ((item.user_id && inv.playerUserId === item.user_id) ||
+                                    (ignNorm && (inv.playerIgn || "").toLowerCase().trim() === ignNorm))
+                              );
+
+                              return (
+                                <>
+                                  {waHref ? (
+                                    <a
+                                      href={waHref}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="px-2.5 py-1.5 rounded-lg text-xs font-gaming font-bold bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1 transition-all shadow-sm"
+                                      title="Hubungi Player via WhatsApp"
+                                    >
+                                      <Phone className="w-3.5 h-3.5" />
+                                      <span>WA</span>
+                                    </a>
+                                  ) : (
+                                    <span
+                                      className="px-2 py-1.5 rounded-lg text-[10px] font-mono bg-zinc-100 dark:bg-zinc-800 text-zinc-400 border border-zinc-200 dark:border-zinc-700"
+                                      title="Player belum mengisi No. WhatsApp di profilnya"
+                                    >
+                                      No WA -
+                                    </span>
+                                  )}
+
+                                  {isMember ? (
+                                    <span className="px-2.5 py-1.5 rounded-lg text-[10px] font-gaming font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 uppercase">
+                                      Anggota
+                                    </span>
+                                  ) : isPending ? (
+                                    <span className="px-2.5 py-1.5 rounded-lg text-[10px] font-gaming font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center gap-1 uppercase">
+                                      <Clock className="w-3 h-3" />
+                                      <span>Menunggu</span>
+                                    </span>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const res = sendSquadOffer(item);
+                                        setOfferFeedback(res.message);
+                                        setTimeout(() => setOfferFeedback(""), 4000);
+                                      }}
+                                      className="px-2.5 py-1.5 rounded-lg text-xs font-gaming font-bold bg-zinc-900 dark:bg-zinc-800 hover:bg-red-600 text-white flex items-center gap-1 transition-all cursor-pointer"
+                                      title="Kirim Tawaran Resmi Masuk Squad (Menunggu Persetujuan Player)"
+                                    >
+                                      <UserPlus className="w-3.5 h-3.5" />
+                                      <span>REKRUT</span>
+                                    </button>
+                                  )}
+                                </>
+                              );
+                            })()}
                             <button
                               onClick={() => setReportPlayer(item)}
                               className="px-2.5 py-1.5 rounded-lg text-xs font-gaming font-bold bg-red-600 hover:bg-red-700 text-white flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
                               title="Cetak Laporan Scouting Resmi (PDF A4)"
                             >
                               <Printer className="w-3.5 h-3.5" />
-                              <span>CETAK PDF</span>
+                              <span>PDF</span>
                             </button>
                             <button
                               onClick={() => removeFromShortlist(item.Player_ID)}
                               className="p-1.5 rounded-lg text-zinc-400 hover:text-red-600 hover:bg-red-600/10 transition-colors cursor-pointer"
-                              title="Hapus dari shortlist"
+                              title="Hapus dari daftar incaran"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>

@@ -22,6 +22,7 @@ const MANAGER_TEAM_STORAGE_KEY = "pulse_scout_manager_team";
 const WISHLIST_TEAMS_STORAGE_KEY = "pulse_scout_player_wishlist_teams";
 const NOTIFICATIONS_STORAGE_KEY = "pulse_scout_player_notifications";
 const MANAGER_NOTIFICATIONS_STORAGE_KEY = "pulse_scout_manager_notifications";
+const SQUAD_INVITES_STORAGE_KEY = "pulse_scout_squad_invites";
 
 // Notifikasi Default Sambutan & Undangan Scouting untuk Sisi Player
 const DEFAULT_NOTIFICATIONS = [
@@ -1689,8 +1690,9 @@ export const PlayerStoreProvider = ({ children }) => {
       senderName: `Coach / Manajer ${managerTeam?.name || "Apex Predator Esports"}`,
       teamName: managerTeam?.name || "Apex Predator Esports",
       teamTag: managerTeam?.tag || "APX",
-      title: `Undangan Masuk Shortlist & Scrim: ${managerTeam?.name || "Apex Predator Esports"}`,
-      message: customMessage?.trim() || `Manajer ${managerTeam?.name} baru saja menandai profil Anda (${player.IGN || player.Player_ID}) ke dalam daftar radar scouting & rekrutmen!`,
+      managerPhone: managerTeam?.contactPhone || "",
+      title: `Undangan Masuk Daftar Incaran & Scrim: ${managerTeam?.name || "Apex Predator Esports"}`,
+      message: customMessage?.trim() || `Manajer ${managerTeam?.name} baru saja menandai profil Anda (${player.IGN || player.Player_ID}) ke dalam daftar incaran scouting & rekrutmen!`,
       timestamp: "Baru saja",
       read: false,
       actionUrl: "/teams",
@@ -1811,6 +1813,276 @@ export const PlayerStoreProvider = ({ children }) => {
     setComparedPlayers([]);
   };
 
+  // =========================================================================
+  // SISTEM TAWARAN & PERSETUJUAN ROSTER SQUAD (MANAGER <-> PLAYER)
+  // =========================================================================
+  const [squadInvites, setSquadInvites] = useState(() => {
+    try {
+      const saved = localStorage.getItem(SQUAD_INVITES_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {}
+    return [];
+  });
+
+  const saveSquadInvites = (updater) => {
+    setSquadInvites((prev) => {
+      const next = typeof updater === "function" ? updater(prev) : updater;
+      try {
+        localStorage.setItem(SQUAD_INVITES_STORAGE_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  // Manager mengirim tawaran resmi masuk roster tim ke Player
+  const sendSquadOffer = (player) => {
+    if (!isManager) {
+      return { success: false, message: "Hanya Manager yang dapat mengirim tawaran masuk squad." };
+    }
+    if (!managerTeam?.name || !managerTeam.name.trim()) {
+      return { success: false, message: "Lengkapi Nama Tim Anda terlebih dahulu sebelum merekrut pemain." };
+    }
+
+    const teamName = managerTeam.name.trim();
+    const maxRoster = Number(managerTeam.maxRosterCount || 5);
+    const currentMembers = getTeamRosterMembers(managerTeam);
+    const pendingForTeam = squadInvites.filter(
+      (inv) =>
+        inv.status === "pending" &&
+        (inv.teamId === managerTeam.id ||
+          (inv.teamName || "").toLowerCase().trim() === teamName.toLowerCase())
+    );
+
+    if (currentMembers.length >= maxRoster) {
+      return { success: false, message: `Roster tim sudah penuh (${maxRoster}/${maxRoster} pemain).` };
+    }
+
+    const playerIgnNorm = (player.IGN || player.ign || "").toLowerCase().trim();
+    const alreadyInTeam = currentMembers.some(
+      (m) =>
+        (player.user_id && m.user_id === player.user_id) ||
+        (playerIgnNorm && (m.IGN || "").toLowerCase().trim() === playerIgnNorm)
+    );
+    if (alreadyInTeam) {
+      return { success: false, message: `${player.IGN || "Pemain"} sudah tergabung di dalam roster tim ini.` };
+    }
+
+    const alreadyPending = pendingForTeam.some(
+      (inv) =>
+        (player.user_id && inv.playerUserId === player.user_id) ||
+        (playerIgnNorm && (inv.playerIgn || "").toLowerCase().trim() === playerIgnNorm)
+    );
+    if (alreadyPending) {
+      return { success: false, message: `Tawaran untuk ${player.IGN || "pemain ini"} masih menunggu persetujuan.` };
+    }
+
+    const inviteId = `inv-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const newInvite = {
+      id: inviteId,
+      teamId: managerTeam.id || `team-${currentUserKey}`,
+      teamName,
+      teamTag: managerTeam.tag || teamName.slice(0, 3).toUpperCase(),
+      managerId: user?.id || null,
+      managerPhone: managerTeam.contactPhone || "",
+      playerId: player.Player_ID,
+      playerUserId: player.user_id || null,
+      playerIgn: player.IGN || player.ign || player.Player_ID,
+      playerRole: player.Role || player.role || "Flex Operator",
+      playerScore: Number(player.Player_Score || 0),
+      playerAvatar: player.avatar || null,
+      status: "pending",
+      createdAt: new Date().toLocaleDateString("id-ID"),
+    };
+
+    saveSquadInvites((prev) => [newInvite, ...prev]);
+
+    // Kirim notifikasi tawaran resmi ke sisi Player
+    const offerNotif = {
+      id: `notif-offer-${Date.now()}`,
+      type: "squad_offer",
+      inviteId,
+      targetUserId: player.user_id || null,
+      targetIgn: newInvite.playerIgn,
+      senderName: `Manajer ${teamName}`,
+      teamName,
+      teamTag: newInvite.teamTag,
+      managerPhone: managerTeam.contactPhone || "",
+      title: `Tawaran Resmi Gabung Squad: ${teamName}`,
+      message: `Selamat! Tim ${teamName} (${newInvite.teamTag}) mengundang Anda (${newInvite.playerIgn}) untuk resmi bergabung ke Roster Aktif mereka. Setujui tawaran agar nama Anda tampil di Bursa & Roster Tim.`,
+      timestamp: "Baru saja",
+      read: false,
+      actionUrl: "/teams",
+      actionLabel: "Lihat Profil Tim",
+    };
+
+    setPlayerNotifications((prev) => {
+      const updated = [offerNotif, ...prev];
+      try {
+        localStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+
+    return {
+      success: true,
+      message: `Tawaran masuk squad telah dikirim ke ${newInvite.playerIgn}. Menunggu persetujuan Player.`,
+    };
+  };
+
+  // Player menyetujui atau menolak tawaran masuk squad
+  const respondToSquadOffer = async (inviteId, accept) => {
+    const targetInvite = squadInvites.find((inv) => inv.id === inviteId);
+    if (!targetInvite) return { success: false, message: "Tawaran tidak ditemukan." };
+
+    const nextStatus = accept ? "accepted" : "declined";
+    saveSquadInvites((prev) =>
+      prev.map((inv) => (inv.id === inviteId ? { ...inv, status: nextStatus } : inv))
+    );
+
+    // Tandai notifikasi sebagai sudah dibaca & simpan status respons
+    setPlayerNotifications((prev) => {
+      const updated = prev.map((n) =>
+        n.inviteId === inviteId ? { ...n, read: true, offerStatus: nextStatus } : n
+      );
+      try {
+        localStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+
+    if (accept) {
+      // Perbarui profil Player secara otomatis (tersimpan ke Supabase profiles.team_name)
+      await updatePlayerProfile({
+        team_name: targetInvite.teamName,
+        recruitment_status: "Under Contract",
+      });
+
+      // Tambah kapasitas aktif tim di local & Supabase jika tersedia
+      const matchingTeam = registeredTeams.find(
+        (t) =>
+          t.id === targetInvite.teamId ||
+          (t.name || "").toLowerCase().trim() === (targetInvite.teamName || "").toLowerCase().trim()
+      );
+      if (matchingTeam) {
+        const nextCount = Math.min(
+          Number(matchingTeam.maxRosterCount || 5),
+          Number(matchingTeam.activeRosterCount || 0) + 1
+        );
+        setRegisteredTeams((prev) => {
+          const next = prev.map((t) =>
+            t.id === matchingTeam.id ? { ...t, activeRosterCount: nextCount } : t
+          );
+          try {
+            localStorage.setItem(REGISTERED_TEAMS_STORAGE_KEY, JSON.stringify(next));
+          } catch {}
+          return next;
+        });
+
+        if (isSupabaseConfigured && supabase && matchingTeam.id) {
+          try {
+            await supabase
+              .from("teams")
+              .update({ active_roster_count: nextCount })
+              .eq("id", matchingTeam.id);
+          } catch {}
+        }
+      }
+    }
+
+    // Kirim notifikasi balasan ke sisi Manager
+    const mgrReply = {
+      id: `mgr-reply-${Date.now()}`,
+      type: "squad_offer_reply",
+      senderName: targetInvite.playerIgn,
+      teamName: targetInvite.teamName,
+      teamTag: targetInvite.teamTag,
+      title: accept
+        ? `${targetInvite.playerIgn} Menerima Tawaran Squad!`
+        : `${targetInvite.playerIgn} Menolak Tawaran Squad`,
+      message: accept
+        ? `${targetInvite.playerIgn} resmi bergabung ke roster ${targetInvite.teamName} dan kini tampil di Bursa & Roster Tim.`
+        : `${targetInvite.playerIgn} belum menerima tawaran bergabung ke ${targetInvite.teamName}.`,
+      timestamp: "Baru saja",
+      read: false,
+      actionUrl: "/manager/team-profile",
+      actionLabel: "Kelola Roster",
+    };
+
+    setManagerNotifications((prev) => {
+      const updated = [mgrReply, ...prev];
+      try {
+        localStorage.setItem(MANAGER_NOTIFICATIONS_STORAGE_KEY, JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+
+    return {
+      success: true,
+      message: accept
+        ? `Anda resmi bergabung ke roster ${targetInvite.teamName}!`
+        : `Tawaran dari ${targetInvite.teamName} telah ditolak.`,
+    };
+  };
+
+  // Manager membatalkan tawaran pending atau menghapus anggota lokal
+  const cancelSquadOffer = (inviteId) => {
+    saveSquadInvites((prev) => prev.filter((inv) => inv.id !== inviteId));
+  };
+
+  // Ambil daftar resmi anggota roster yang sudah disetujui untuk sebuah tim
+  const getTeamRosterMembers = (team) => {
+    if (!team?.name) return [];
+    const teamNameNorm = team.name.toLowerCase().trim();
+    const membersMap = new Map();
+
+    // 1. Dari data players (Supabase profiles.team_name === team.name)
+    for (const p of players || []) {
+      const pTeam = (p.team_name || "").toLowerCase().trim();
+      if (pTeam && pTeam === teamNameNorm) {
+        const uniqueKey = p.user_id ? `uid:${p.user_id}` : `ign:${(p.IGN || p.Player_ID || "").toLowerCase().trim()}`;
+        const existing = membersMap.get(uniqueKey);
+        if (!existing || Number(p.Player_Score || 0) > Number(existing.Player_Score || 0)) {
+          membersMap.set(uniqueKey, {
+            id: p.Player_ID,
+            user_id: p.user_id || null,
+            IGN: p.IGN || p.Player_ID,
+            Role: p.Role || p.role || "Flex Operator",
+            Player_Score: Number(p.Player_Score || 0),
+            avatar: p.avatar || null,
+            source: "verified",
+          });
+        }
+      }
+    }
+
+    // 2. Dari tawaran yang baru disetujui (accepted) di sesi lokal
+    for (const inv of squadInvites) {
+      const invTeamNorm = (inv.teamName || "").toLowerCase().trim();
+      if (inv.status === "accepted" && (inv.teamId === team.id || invTeamNorm === teamNameNorm)) {
+        const uniqueKey = inv.playerUserId
+          ? `uid:${inv.playerUserId}`
+          : `ign:${(inv.playerIgn || inv.playerId || "").toLowerCase().trim()}`;
+        if (!membersMap.has(uniqueKey)) {
+          membersMap.set(uniqueKey, {
+            id: inv.playerId,
+            inviteId: inv.id,
+            user_id: inv.playerUserId || null,
+            IGN: inv.playerIgn,
+            Role: inv.playerRole || "Flex Operator",
+            Player_Score: Number(inv.playerScore || 0),
+            avatar: inv.playerAvatar || null,
+            source: "accepted_invite",
+          });
+        }
+      }
+    }
+
+    return Array.from(membersMap.values());
+  };
+
   const value = {
     players,
     shortlist,
@@ -1839,6 +2111,12 @@ export const PlayerStoreProvider = ({ children }) => {
     playerWishlistTeams,
     toggleWishlistTeam,
     isTeamWishlisted,
+    // Tawaran & Persetujuan Roster Squad
+    squadInvites,
+    sendSquadOffer,
+    respondToSquadOffer,
+    cancelSquadOffer,
+    getTeamRosterMembers,
     // Sistem Notifikasi Pesan Rekrutmen (Sisi Player)
     notifications,
     unreadNotificationsCount,
