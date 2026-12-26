@@ -63,13 +63,15 @@ export const PlayerDetailModal = ({ player, onClose }) => {
     setActivePlayer(player);
   }, [player]);
 
-  // Cek apakah pemain yang sedang dibuka adalah akun atlet saat ini
+  // Cek apakah pemain yang sedang dibuka adalah akun atlet saat ini (Manager tidak pernah dianggap kandidat)
   const isCurrentCandidateUser = Boolean(
-    activePlayer?.is_current_user ||
-    (user?.id && activePlayer?.user_id && activePlayer.user_id === user.id) ||
-    (!activePlayer?.user_id &&
-      playerProfile?.ign &&
-      (activePlayer?.IGN || "").toLowerCase().trim() === playerProfile.ign.toLowerCase().trim())
+    !isManager &&
+      (activePlayer?.is_current_user ||
+        (user?.id && activePlayer?.user_id && activePlayer.user_id === user.id) ||
+        (!activePlayer?.user_id &&
+          !activePlayer?.isRealTalent &&
+          playerProfile?.ign &&
+          (activePlayer?.IGN || "").toLowerCase().trim() === playerProfile.ign.toLowerCase().trim()))
   );
 
   // Temukan seluruh sesi match yang di-upload oleh kandidat ini

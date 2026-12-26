@@ -296,24 +296,6 @@ export const LeaderboardPage = ({ hideHeroSlider = false }) => {
     }
   };
 
-  // Mini Chart Data for the Spotlight player
-  const spotlightChartData = useMemo(() => {
-    if (!spotlightPlayer) return [];
-    const kills = Number(spotlightPlayer.Kills || 0);
-    const damage = Number(spotlightPlayer.Damage_Dealt || 0);
-    const hs = Number(spotlightPlayer.Headshot_Percentage || 0);
-    const surv = Number(spotlightPlayer.Survival_Time_Minutes || 0);
-    const rank = Number(spotlightPlayer.Match_Rank || 50);
-
-    return [
-      { metric: "Combat", value: Math.min(100, Math.round(damage / 10 + kills * 5)) },
-      { metric: "Aim", value: Math.min(100, Math.round(hs * 2.2)) },
-      { metric: "Survival", value: Math.min(100, Math.round(surv * 3.2)) },
-      { metric: "Placement", value: Math.max(10, Math.round(100 - rank * 1.5)) },
-      { metric: "Rating", value: Math.round(Number(spotlightPlayer.Player_Score || 70)) },
-    ];
-  }, [spotlightPlayer]);
-
   const activeSpotlightRole = spotlightPlayer ? getPlayerRoleInfo(spotlightPlayer) : null;
   const activeSpotlightRecruitment = spotlightPlayer ? getPlayerRecruitmentInfo(spotlightPlayer) : null;
   const isSpotlightShortlisted = spotlightPlayer
@@ -1064,51 +1046,6 @@ export const LeaderboardPage = ({ hideHeroSlider = false }) => {
                     <span className="font-gaming font-bold text-zinc-900 dark:text-white text-sm">
                       #{spotlightPlayer.Match_Rank}
                     </span>
-                  </div>
-                </div>
-
-                {/* Mini Performance Bar Chart */}
-                <div className="p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-950/90 border border-zinc-200 dark:border-zinc-800 space-y-2">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="font-gaming uppercase text-zinc-500 dark:text-zinc-400">
-                      Diagram Metrik Performa
-                    </span>
-                    <span className="font-mono text-red-600 font-bold">
-                      {Number(spotlightPlayer.Player_Score).toFixed(1)} PTS
-                    </span>
-                  </div>
-                  <div className="h-24 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart
-                        data={spotlightChartData}
-                        margin={{ top: 6, right: 8, left: -20, bottom: 0 }}
-                      >
-                        <XAxis
-                          dataKey="metric"
-                          tick={{ fill: "#71717a", fontSize: 9 }}
-                          axisLine={false}
-                          tickLine={false}
-                        />
-                        <YAxis hide domain={[0, 100]} />
-                        <Tooltip
-                          cursor={{ fill: "rgba(220, 38, 38, 0.08)" }}
-                          contentStyle={{
-                            backgroundColor: "#18181b",
-                            borderColor: "#dc2626",
-                            borderRadius: "8px",
-                            fontSize: "11px",
-                            color: "#ffffff",
-                          }}
-                          formatter={(value) => [`${value} / 100`, "Nilai"]}
-                        />
-                        <Bar
-                          dataKey="value"
-                          fill="#dc2626"
-                          radius={[4, 4, 0, 0]}
-                          maxBarSize={26}
-                        />
-                      </BarChart>
-                    </ResponsiveContainer>
                   </div>
                 </div>
 
