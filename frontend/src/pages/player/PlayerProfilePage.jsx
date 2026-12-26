@@ -51,6 +51,14 @@ import {
   EyeOff,
 } from "lucide-react";
 import { ScoutingReportModal } from "../../components/modals/ScoutingReportModal";
+import {
+  sanitizeAgeInput,
+  validateAge,
+  sanitizeCityInput,
+  validateCity,
+  sanitizeIndonesianWhatsAppInput,
+  validateIndonesianWhatsApp,
+} from "../../utils/profileValidation";
 
 // Logo Resmi Brand Media Sosial (SVG Asli)
 const InstagramIcon = ({ className = "w-4 h-4" }) => (
@@ -379,6 +387,24 @@ export const PlayerProfilePage = () => {
     }
     if (cleanedGameId.length < 5 || cleanedGameId.length > 15) {
       setUploadError("Panjang ID PUBG Mobile harus berupa 5 hingga 15 digit angka.");
+      return;
+    }
+
+    const ageError = validateAge(formAge);
+    if (ageError) {
+      setUploadError(ageError);
+      return;
+    }
+
+    const cityError = validateCity(formOriginCity, { label: "Asal Kota / Domisili" });
+    if (cityError) {
+      setUploadError(cityError);
+      return;
+    }
+
+    const whatsappError = validateIndonesianWhatsApp(formWhatsapp, { label: "No. WhatsApp" });
+    if (whatsappError) {
+      setUploadError(whatsappError);
       return;
     }
 
@@ -1188,10 +1214,15 @@ export const PlayerProfilePage = () => {
                     </label>
                     <input
                       type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
                       value={formAge}
-                      onChange={(e) => setFormAge(e.target.value)}
+                      onChange={(e) => {
+                        setFormAge(sanitizeAgeInput(e.target.value));
+                        if (uploadError) setUploadError("");
+                      }}
                       placeholder="Contoh: 21"
-                      maxLength={15}
+                      maxLength={2}
                       className="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 focus:border-red-600 text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none transition-colors"
                     />
                   </div>
@@ -1204,7 +1235,10 @@ export const PlayerProfilePage = () => {
                     <input
                       type="text"
                       value={formOriginCity}
-                      onChange={(e) => setFormOriginCity(e.target.value)}
+                      onChange={(e) => {
+                        setFormOriginCity(sanitizeCityInput(e.target.value));
+                        if (uploadError) setUploadError("");
+                      }}
                       placeholder="Contoh: Jakarta, Indonesia"
                       maxLength={40}
                       className="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 focus:border-red-600 text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none transition-colors"
@@ -1271,11 +1305,15 @@ export const PlayerProfilePage = () => {
                       <span>WhatsApp / Telepon</span>
                     </label>
                     <input
-                      type="text"
+                      type="tel"
+                      inputMode="tel"
                       value={formWhatsapp}
-                      onChange={(e) => setFormWhatsapp(e.target.value)}
-                      placeholder="0812-3456-7890"
-                      maxLength={25}
+                      onChange={(e) => {
+                        setFormWhatsapp(sanitizeIndonesianWhatsAppInput(e.target.value));
+                        if (uploadError) setUploadError("");
+                      }}
+                      placeholder="081234567890 atau +6281234567890"
+                      maxLength={formWhatsapp.startsWith("+") ? 15 : 13}
                       className="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 focus:border-red-600 text-zinc-900 dark:text-zinc-100 text-xs font-mono focus:outline-none transition-colors"
                     />
                   </div>
@@ -1301,6 +1339,13 @@ export const PlayerProfilePage = () => {
                   <span>{formBio.length}/220</span>
                 </div>
               </div>
+
+              {uploadError && (
+                <div className="flex items-center gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-xs font-semibold">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{uploadError}</span>
+                </div>
+              )}
 
               {/* Action Buttons */}
               <div className="pt-2 flex items-center justify-end gap-3 border-t border-zinc-200 dark:border-zinc-800">

@@ -42,6 +42,14 @@ import {
   Trash2,
   Camera,
 } from "lucide-react";
+import {
+  sanitizeCityInput,
+  validateCity,
+  sanitizeIndonesianWhatsAppInput,
+  validateIndonesianWhatsApp,
+  sanitizeYearInput,
+  validateYear,
+} from "../../utils/profileValidation";
 
 export const ManagerTeamProfilePage = () => {
   const { user } = useAuth();
@@ -125,12 +133,14 @@ export const ManagerTeamProfilePage = () => {
 
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [formError, setFormError] = useState("");
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [modalType, setModalType] = useState("team_created");
 
   const handleChange = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
+    if (formError) setFormError("");
   };
 
   // Upload Logo Tim
@@ -182,16 +192,40 @@ export const ManagerTeamProfilePage = () => {
   // Buka Dialog Konfirmasi sebelum Menyimpan Perubahan
   const handlePromptSave = (e) => {
     e.preventDefault();
+    setFormError("");
     if (!form.name || !form.name.trim()) {
-      alert("Nama Tim E-Sports wajib diisi!");
+      setFormError("Nama Tim E-Sports wajib diisi!");
       return;
     }
+
+    const cityError = validateCity(form.city, { required: true, label: "Kota Asal / Gaming House" });
+    if (cityError) {
+      setFormError(cityError);
+      return;
+    }
+
+    const yearError = validateYear(form.established);
+    if (yearError) {
+      setFormError(yearError);
+      return;
+    }
+
     const currentActive = form.activeRosterCount === "" ? 0 : Number(form.activeRosterCount);
     const currentMax = Number(form.maxRosterCount) || 5;
     if (currentActive > currentMax) {
-      alert(`Jumlah pemain aktif saat ini (${currentActive}) tidak boleh melebihi target roster maksimal (${currentMax})!`);
+      setFormError(`Jumlah pemain aktif saat ini (${currentActive}) tidak boleh melebihi target roster maksimal (${currentMax})!`);
       return;
     }
+
+    const whatsappError = validateIndonesianWhatsApp(form.contactPhone, {
+      required: true,
+      label: "No. WhatsApp Resmi",
+    });
+    if (whatsappError) {
+      setFormError(whatsappError);
+      return;
+    }
+
     setShowConfirmModal(true);
   };
 
@@ -406,8 +440,9 @@ export const ManagerTeamProfilePage = () => {
                     type="text"
                     required
                     value={form.city}
-                    onChange={(e) => handleChange("city", e.target.value)}
+                    onChange={(e) => handleChange("city", sanitizeCityInput(e.target.value))}
                     placeholder="Contoh: Bandung, Jawa Barat"
+                    maxLength={40}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 font-mono text-xs focus:outline-none focus:border-red-600 transition-colors"
                   />
                 </div>
@@ -418,8 +453,11 @@ export const ManagerTeamProfilePage = () => {
                   </label>
                   <input
                     type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    maxLength={4}
                     value={form.established}
-                    onChange={(e) => handleChange("established", e.target.value)}
+                    onChange={(e) => handleChange("established", sanitizeYearInput(e.target.value))}
                     placeholder="Contoh: 2024"
                     className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 font-mono text-xs focus:outline-none focus:border-red-600 transition-colors"
                   />
@@ -653,11 +691,13 @@ export const ManagerTeamProfilePage = () => {
                     No. WhatsApp Resmi *
                   </label>
                   <input
-                    type="text"
+                    type="tel"
+                    inputMode="tel"
                     required
                     value={form.contactPhone}
-                    onChange={(e) => handleChange("contactPhone", e.target.value)}
-                    placeholder="Contoh: 0812-7788-9900"
+                    onChange={(e) => handleChange("contactPhone", sanitizeIndonesianWhatsAppInput(e.target.value))}
+                    placeholder="Contoh: 081277889900 atau +6281277889900"
+                    maxLength={String(form.contactPhone || "").startsWith("+") ? 15 : 13}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 font-mono text-xs focus:outline-none focus:border-red-600 transition-colors"
                   />
                 </div>
@@ -691,6 +731,13 @@ export const ManagerTeamProfilePage = () => {
                 </div>
               </div>
             </div>
+
+            {formError && (
+              <div className="flex items-center gap-2 p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-xs font-semibold">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{formError}</span>
+              </div>
+            )}
 
             {/* Tombol Simpan */}
             <div className="flex items-center gap-3">
