@@ -1665,7 +1665,11 @@ export const PlayerStoreProvider = ({ children }) => {
     }
 
     if (shortlist.some((item) => item.Player_ID === player.Player_ID)) {
-      return { success: false, message: "Pemain sudah ada di dalam shortlist." };
+      return { success: false, message: "Pemain sudah ada di dalam Daftar Incaran." };
+    }
+
+    if (shortlist.length >= 5) {
+      return { success: false, message: "Maksimal 5 pemain yang dapat disimpan di Daftar Incaran." };
     }
 
     const finalNotes = customMessage?.trim() || "Kandidat potensial hasil scouting.";

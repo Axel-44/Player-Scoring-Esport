@@ -305,14 +305,6 @@ export const LandingPage = () => {
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <Link
-              to="/about-model"
-              className="px-6 py-3.5 rounded-xl text-xs sm:text-sm font-gaming font-bold tracking-wider text-white bg-gray-900 hover:bg-gray-800 border border-white/20 transition-all flex items-center gap-2 uppercase hover:border-white/50"
-            >
-              <Cpu className="w-4 h-4 text-esports-amber" />
-              <span>Metodologi Model</span>
-            </Link>
-
-            <Link
               to="/manager/leaderboard"
               className="px-6 py-3.5 rounded-xl text-xs sm:text-sm font-gaming font-bold tracking-wider text-black bg-gradient-to-r from-rose-500 to-red-600 hover:brightness-110 shadow-lg shadow-rose-900/40 transition-all flex items-center gap-2 uppercase font-extrabold"
             >

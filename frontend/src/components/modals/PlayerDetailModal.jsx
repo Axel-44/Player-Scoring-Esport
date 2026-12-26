@@ -176,7 +176,11 @@ export const PlayerDetailModal = ({ player, onClose }) => {
 
   const handleAddShortlist = () => {
     if (!activePlayer) return;
-    addToShortlist(activePlayer, notes);
+    const res = addToShortlist(activePlayer, notes);
+    if (!res?.success) {
+      alert(res?.message || "Gagal menambahkan ke Daftar Incaran.");
+      return;
+    }
     setShortlistSuccess(true);
     setTimeout(() => setShortlistSuccess(false), 2500);
     setShowNotesInput(false);

@@ -30,7 +30,6 @@ import { PlayerDashboard } from "./pages/player/PlayerDashboard";
 
 // Common Pages
 import { TeamDirectoryPage } from "./pages/common/TeamDirectoryPage";
-import { AboutModelPage } from "./pages/common/AboutModelPage";
 import { EsportsHubPage } from "./pages/common/EsportsHubPage";
 import { LandingPage } from "./pages/common/LandingPage";
 import { NotFound } from "./pages/common/NotFound";
@@ -81,7 +80,6 @@ export default function App() {
                   <Route index element={<RootRedirector />} />
 
                   {/* Public Information Route */}
-                  <Route path="about-model" element={<AboutModelPage />} />
                   <Route path="esports" element={<EsportsHubPage />} />
                   <Route path="showcase" element={<LandingPage />} />
                   <Route path="landing" element={<LandingPage />} />

@@ -1,13 +1,13 @@
 /**
- * frontend/src/layouts/MainLayout.jsx
- * Layout utama aplikasi PulseScout Monokrom Minimalis (Clean Dark & Light Mode):
- * - Skema warna monokrom murni:
- *   * Dark Mode: Background (#09090b), Card (#18181b), Border (#27272a), Teks (#ffffff)
- *   * Light Mode: Background (#ffffff), Card (#f4f4f5), Border (#e4e4e7), Teks (#09090b)
- *   * Aksen: Merah Crimson Solid (#dc2626)
- * - Header atas dilengkapi ThemeToggle (Matahari / Bulan) dengan animasi View Transition Circular Reveal.
- * - Sidebar collapsible dengan animasi transisi smooth.
- */
+* frontend/src/layouts/MainLayout.jsx
+* Layout utama aplikasi PulseScout Monokrom Minimalis (Clean Dark & Light Mode):
+* - Skema warna monokrom murni:
+*   * Dark Mode: Background (#09090b), Card (#18181b), Border (#27272a), Teks (#ffffff)
+*   * Light Mode: Background (#ffffff), Card (#f4f4f5), Border (#e4e4e7), Teks (#09090b)
+*   * Aksen: Merah Crimson Solid (#dc2626)
+* - Header atas dilengkapi ThemeToggle (Matahari / Bulan) dengan animasi View Transition Circular Reveal.
+* - Sidebar collapsible dengan animasi transisi smooth.
+*/
 
 import React, { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
@@ -77,7 +77,7 @@ export const MainLayout = () => {
       const next = !prev;
       try {
         localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
-      } catch {}
+      } catch { }
       return next;
     });
   };
@@ -149,8 +149,6 @@ export const MainLayout = () => {
       return { title: "KOMPARASI HEAD-TO-HEAD", shortTitle: "KOMPARASI", tag: "RADAR COMPARE" };
     if (pathname.includes("/manager/shortlists"))
       return { title: "DAFTAR INCARAN SQUAD", shortTitle: "INCARAN", tag: "RECRUITMENT" };
-    if (pathname.includes("/about-model"))
-      return { title: "DOKUMENTASI MODEL MACHINE LEARNING", shortTitle: "TENTANG MODEL", tag: "DOCS" };
     if (pathname.includes("/esports"))
       return { title: "PORTAL ESPORTS & TOURNAMENT HUB", shortTitle: "ESPORTS HUB", tag: "LIQUIPEDIA" };
     if (pathname.includes("/manager/team-profile"))
@@ -181,12 +179,6 @@ export const MainLayout = () => {
         { to: "/teams", label: "Direktori Tim", icon: Users },
       ],
     },
-    {
-      group: "SISTEM",
-      items: [
-        { to: "/about-model", label: "Tentang Model", icon: Cpu },
-      ],
-    },
   ];
 
   // Kelompok navigasi Player / Talent
@@ -208,12 +200,6 @@ export const MainLayout = () => {
         { to: "/esports", label: "Esports Hub", icon: Globe, badge: "Live" },
       ],
     },
-    {
-      group: "SISTEM",
-      items: [
-        { to: "/about-model", label: "Tentang Model", icon: Cpu },
-      ],
-    },
   ];
 
   // Navigasi Guest
@@ -222,7 +208,6 @@ export const MainLayout = () => {
       group: "PULSE SCOUT",
       items: [
         { to: "/esports", label: "Esports Hub", icon: Globe, badge: "Live" },
-        { to: "/about-model", label: "Tentang Model", icon: Cpu },
         { to: "/login", label: "Masuk ke Akun", icon: User },
       ],
     },
@@ -232,8 +217,8 @@ export const MainLayout = () => {
     role === "manager"
       ? managerNavGroups
       : role === "player" || role === "talent"
-      ? playerNavGroups
-      : guestNavGroups;
+        ? playerNavGroups
+        : guestNavGroups;
 
   return (
     <div className="min-h-screen flex bg-white dark:bg-[#09090b] text-zinc-900 dark:text-zinc-100 transition-colors duration-300">
@@ -241,15 +226,13 @@ export const MainLayout = () => {
           1. SIDEBAR NAVIGATION (DESKTOP)
           ========================================================================= */}
       <aside
-        className={`hidden md:flex flex-col sticky top-0 h-screen z-40 bg-white/95 dark:bg-[#09090b]/95 backdrop-blur-xl border-r border-zinc-200 dark:border-zinc-800 transition-all duration-300 ease-in-out shrink-0 select-none ${
-          isCollapsed ? "w-20" : "w-64 lg:w-72"
-        }`}
+        className={`hidden md:flex flex-col sticky top-0 h-screen z-40 bg-white/95 dark:bg-[#09090b]/95 backdrop-blur-xl border-r border-zinc-200 dark:border-zinc-800 transition-all duration-300 ease-in-out shrink-0 select-none ${isCollapsed ? "w-20" : "w-64 lg:w-72"
+          }`}
       >
         {/* Brand Header & Toggle Button */}
         <div
-          className={`h-16 flex items-center border-b border-zinc-200 dark:border-zinc-800 transition-all ${
-            isCollapsed ? "justify-center px-2" : "justify-between px-4"
-          }`}
+          className={`h-16 flex items-center border-b border-zinc-200 dark:border-zinc-800 transition-all ${isCollapsed ? "justify-center px-2" : "justify-between px-4"
+            }`}
         >
           {isCollapsed ? (
             <button
@@ -300,9 +283,8 @@ export const MainLayout = () => {
             <div key={gIdx} className="space-y-1">
               {/* Group Header Label */}
               <div
-                className={`px-3 text-[10px] font-gaming font-bold tracking-wider text-zinc-400 dark:text-zinc-500 uppercase transition-all duration-200 ${
-                  isCollapsed ? "opacity-0 h-0 overflow-hidden py-0" : "opacity-100 py-1"
-                }`}
+                className={`px-3 text-[10px] font-gaming font-bold tracking-wider text-zinc-400 dark:text-zinc-500 uppercase transition-all duration-200 ${isCollapsed ? "opacity-0 h-0 overflow-hidden py-0" : "opacity-100 py-1"
+                  }`}
               >
                 {group.group}
               </div>
@@ -316,12 +298,10 @@ export const MainLayout = () => {
                       key={item.to}
                       to={item.to}
                       className={({ isActive }) =>
-                        `group relative flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-gaming font-semibold tracking-wide transition-colors ${
-                          isCollapsed ? "justify-center" : "justify-start"
-                        } ${
-                          isActive
-                            ? "bg-zinc-100 dark:bg-zinc-800 text-zinc-950 dark:text-white border-l-2 border-red-600"
-                            : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800/50 border-l-2 border-transparent"
+                        `group relative flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-gaming font-semibold tracking-wide transition-colors ${isCollapsed ? "justify-center" : "justify-start"
+                        } ${isActive
+                          ? "bg-zinc-100 dark:bg-zinc-800 text-zinc-950 dark:text-white border-l-2 border-red-600"
+                          : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800/50 border-l-2 border-transparent"
                         }`
                       }
                     >
@@ -332,9 +312,8 @@ export const MainLayout = () => {
 
                       {/* Label Text */}
                       <span
-                        className={`truncate transition-all duration-200 whitespace-nowrap ${
-                          isCollapsed ? "opacity-0 w-0 hidden" : "opacity-100 w-auto"
-                        }`}
+                        className={`truncate transition-all duration-200 whitespace-nowrap ${isCollapsed ? "opacity-0 w-0 hidden" : "opacity-100 w-auto"
+                          }`}
                       >
                         {item.label}
                       </span>
@@ -371,9 +350,8 @@ export const MainLayout = () => {
             <div className="space-y-2">
               {role === "manager" ? (
                 <div
-                  className={`flex items-center gap-3 p-2 rounded-lg bg-zinc-100/60 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 ${
-                    isCollapsed ? "justify-center" : "justify-start"
-                  }`}
+                  className={`flex items-center gap-3 p-2 rounded-lg bg-zinc-100/60 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 ${isCollapsed ? "justify-center" : "justify-start"
+                    }`}
                   title="Akun Manager Scout Aktif"
                 >
                   <div className="relative shrink-0">
@@ -384,9 +362,8 @@ export const MainLayout = () => {
                   </div>
 
                   <div
-                    className={`flex flex-col min-w-0 transition-all duration-200 overflow-hidden ${
-                      isCollapsed ? "opacity-0 w-0 hidden" : "opacity-100 w-auto"
-                    }`}
+                    className={`flex flex-col min-w-0 transition-all duration-200 overflow-hidden ${isCollapsed ? "opacity-0 w-0 hidden" : "opacity-100 w-auto"
+                      }`}
                   >
                     <span className="text-xs font-gaming font-bold text-zinc-900 dark:text-zinc-100 truncate">
                       {profile?.full_name || user.email?.split("@")[0]}
@@ -402,9 +379,8 @@ export const MainLayout = () => {
               ) : (
                 <Link
                   to="/player/profile"
-                  className={`group flex items-center gap-3 p-2 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-850 transition-colors ${
-                    isCollapsed ? "justify-center" : "justify-start"
-                  }`}
+                  className={`group flex items-center gap-3 p-2 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-850 transition-colors ${isCollapsed ? "justify-center" : "justify-start"
+                    }`}
                   title="Buka Profil Atlet & Kartu Vision"
                 >
                   <div className="relative shrink-0">
@@ -423,9 +399,8 @@ export const MainLayout = () => {
                   </div>
 
                   <div
-                    className={`flex flex-col min-w-0 transition-all duration-200 overflow-hidden ${
-                      isCollapsed ? "opacity-0 w-0 hidden" : "opacity-100 w-auto"
-                    }`}
+                    className={`flex flex-col min-w-0 transition-all duration-200 overflow-hidden ${isCollapsed ? "opacity-0 w-0 hidden" : "opacity-100 w-auto"
+                      }`}
                   >
                     <span className="text-xs font-gaming font-bold text-zinc-800 dark:text-zinc-200 truncate">
                       {playerProfile?.ign || profile?.full_name || user.email?.split("@")[0]}
@@ -518,10 +493,9 @@ export const MainLayout = () => {
                           to={item.to}
                           onClick={() => setMobileDrawerOpen(false)}
                           className={({ isActive }) =>
-                            `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-gaming font-semibold transition-colors ${
-                              isActive
-                                ? "bg-zinc-100 dark:bg-zinc-800 text-zinc-950 dark:text-white border-l-2 border-red-600"
-                                : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800/50"
+                            `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-gaming font-semibold transition-colors ${isActive
+                              ? "bg-zinc-100 dark:bg-zinc-800 text-zinc-950 dark:text-white border-l-2 border-red-600"
+                              : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800/50"
                             }`
                           }
                         >
@@ -635,7 +609,7 @@ export const MainLayout = () => {
 
           {/* Right Header: Tutorial, Notifikasi, ThemeToggle, ML Status & Profile */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            
+
             {/* Tombol Panduan / Tutorial Interaktif */}
             <button
               type="button"
@@ -701,9 +675,8 @@ export const MainLayout = () => {
                       notifications.map((notif) => (
                         <div
                           key={notif.id}
-                          className={`p-3.5 text-xs space-y-1.5 transition-colors ${
-                            !notif.read ? "bg-red-500/5 dark:bg-red-600/10" : "hover:bg-zinc-50 dark:hover:bg-zinc-800/40"
-                          }`}
+                          className={`p-3.5 text-xs space-y-1.5 transition-colors ${!notif.read ? "bg-red-500/5 dark:bg-red-600/10" : "hover:bg-zinc-50 dark:hover:bg-zinc-800/40"
+                            }`}
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="flex items-center gap-1.5">
@@ -771,18 +744,16 @@ export const MainLayout = () => {
               }
             >
               <span
-                className={`w-2 h-2 rounded-full transition-all ${
-                  backendOnline
+                className={`w-2 h-2 rounded-full transition-all ${backendOnline
                     ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)] animate-pulse"
                     : "bg-red-500"
-                }`}
+                  }`}
               />
               <span
-                className={`text-[11px] font-mono font-medium ${
-                  backendOnline
+                className={`text-[11px] font-mono font-medium ${backendOnline
                     ? "text-emerald-600 dark:text-emerald-400"
                     : "text-zinc-500 dark:text-zinc-400"
-                }`}
+                  }`}
               >
                 XGBoost ML {backendOnline ? "Online" : "Offline"}
               </span>
@@ -825,14 +796,6 @@ export const MainLayout = () => {
                     </span>
                   </Link>
                 )}
-
-                <button
-                  onClick={handleLogout}
-                  className="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
-                  title="Keluar"
-                >
-                  <LogOut className="w-4 h-4" />
-                </button>
               </div>
             ) : (
               <div className="flex items-center gap-2">

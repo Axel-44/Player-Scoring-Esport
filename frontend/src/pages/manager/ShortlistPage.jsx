@@ -141,7 +141,7 @@ export const ShortlistPage = () => {
             </div>
 
             <div className="text-xs text-zinc-500 dark:text-zinc-400 font-mono">
-              Total: <strong className="text-zinc-900 dark:text-white">{shortlist.length}</strong> kandidat
+              Total: <strong className="text-zinc-900 dark:text-white">{shortlist.length} / 5</strong> kandidat
             </div>
           </div>
 
