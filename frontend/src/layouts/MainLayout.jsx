@@ -228,7 +228,7 @@ export const MainLayout = () => {
           1. SIDEBAR NAVIGATION (DESKTOP)
           ========================================================================= */}
       <aside
-        className={`hidden md:flex flex-col sticky top-0 h-screen z-40 bg-white/95 dark:bg-[#09090b]/95 backdrop-blur-xl border-r border-zinc-200 dark:border-zinc-800 transition-all duration-300 ease-in-out shrink-0 select-none ${isCollapsed ? "w-20" : "w-64 lg:w-72"
+        className={`hidden lg:flex flex-col sticky top-0 h-screen z-40 bg-white/95 dark:bg-[#09090b]/95 backdrop-blur-xl border-r border-zinc-200 dark:border-zinc-800 transition-all duration-300 ease-in-out shrink-0 select-none ${isCollapsed ? "w-20" : "w-64 lg:w-72"
           }`}
       >
         {/* Brand Header & Toggle Button */}
@@ -452,7 +452,7 @@ export const MainLayout = () => {
           2. MOBILE DRAWER NAVIGATION
           ========================================================================= */}
       {mobileDrawerOpen && (
-        <div className="fixed inset-0 z-50 md:hidden flex animate-fadeIn">
+        <div className="fixed inset-0 z-50 lg:hidden flex animate-fadeIn">
           {/* Backdrop overlay */}
           <div
             onClick={() => setMobileDrawerOpen(false)}
@@ -590,7 +590,7 @@ export const MainLayout = () => {
             {/* Mobile Menu Button */}
             <button
               onClick={() => setMobileDrawerOpen(true)}
-              className="md:hidden p-2 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 cursor-pointer shrink-0"
+              className="lg:hidden p-2 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 cursor-pointer shrink-0"
               title="Buka Navigasi"
             >
               <Menu className="w-5 h-5" />
@@ -882,7 +882,7 @@ export const MainLayout = () => {
         </header>
 
         {/* Main Content View with Error Boundary */}
-        <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8">
+        <main className="flex-1 min-w-0 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8">
           <ErrorBoundary>
             <Outlet />
           </ErrorBoundary>

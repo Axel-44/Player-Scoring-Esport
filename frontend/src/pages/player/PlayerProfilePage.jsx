@@ -491,7 +491,7 @@ export const PlayerProfilePage = () => {
   };
 
   return (
-    <div className="space-y-8 animate-fadeIn max-w-6xl mx-auto pb-16">
+    <div className="space-y-8 animate-fadeIn max-w-6xl w-full min-w-0 mx-auto pb-16">
       {/* =========================================================================
           BANNER PENYAMBUTAN ONBOARDING (PENGGUNA BARU DAFTAR)
           ========================================================================= */}
