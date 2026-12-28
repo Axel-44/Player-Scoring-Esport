@@ -798,9 +798,21 @@ export const ManagerTeamProfilePage = () => {
                               </div>
                             </div>
                           </div>
-                          <span className="px-2 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-gaming font-bold uppercase shrink-0">
-                            Resmi
-                          </span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="px-2 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-gaming font-bold uppercase">
+                              Resmi
+                            </span>
+                            {m.inviteId && (
+                              <button
+                                type="button"
+                                onClick={() => cancelSquadOffer(m.inviteId)}
+                                className="p-1 rounded-lg text-zinc-500 hover:text-red-600 hover:bg-red-500/10 transition-colors cursor-pointer"
+                                title="Keluarkan dari daftar lokal roster"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
                         </div>
                       ))}
 

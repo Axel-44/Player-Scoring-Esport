@@ -325,65 +325,19 @@ export const LeaderboardPage = ({ hideHeroSlider = false }) => {
             <Trophy className="w-3.5 h-3.5" />
             SCOUTING ROSTER & TALENT GRID
           </div>
-          <h1 className="text-3xl font-gaming font-bold text-zinc-900 dark:text-white tracking-wide flex items-center gap-3">
-            <span>LEADERBOARD KANDIDAT ATLET</span>
-            <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-red-600/10 border border-red-600/30 text-red-600 dark:text-red-400">
-              {filteredPlayers.length} Kandidat
-            </span>
+          <h1 className="text-3xl font-gaming font-bold text-zinc-900 dark:text-white tracking-wide">
+            LEADERBOARD KANDIDAT ATLET
           </h1>
           <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 mt-0.5">
             Eksplorasi profil visual talenta PUBG Mobile berbasis Player Score (0-100) hasil inferensi XGBoost.
           </p>
         </div>
 
-        {/* View Mode Toggle & Reset */}
+        {/* Reset Filter Button */}
         <div className="flex items-center gap-3">
-          <div className="bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-1 rounded-xl flex items-center gap-1">
-            <button
-              onClick={() => {
-                setViewMode("grid");
-                setPageSize(12);
-              }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-gaming font-bold transition-all flex items-center gap-1.5 ${
-                viewMode === "grid"
-                  ? "bg-red-600 text-white shadow-sm"
-                  : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200 dark:hover:bg-zinc-800"
-              }`}
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              <span>ROSTER GRID</span>
-            </button>
-            <button
-              onClick={() => {
-                setViewMode("table");
-                setPageSize(25);
-              }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-gaming font-bold transition-all flex items-center gap-1.5 ${
-                viewMode === "table"
-                  ? "bg-red-600 text-white shadow-sm"
-                  : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200 dark:hover:bg-zinc-800"
-              }`}
-            >
-              <TableIcon className="w-3.5 h-3.5" />
-              <span>TABEL DATA</span>
-            </button>
-          </div>
-
-          <button
-            onClick={() => setShowTierDistribution((prev) => !prev)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-gaming font-bold transition-all flex items-center gap-1.5 border ${
-              showTierDistribution
-                ? "bg-red-600/10 text-red-600 dark:text-red-400 border-red-600/30 shadow-sm"
-                : "bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-800 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200 dark:hover:bg-zinc-800"
-            }`}
-          >
-            <BarChart3 className="w-3.5 h-3.5 text-red-600" />
-            <span>DISTRIBUSI TIER</span>
-          </button>
-
           <button
             onClick={resetFilters}
-            className="px-3.5 py-2 rounded-xl text-xs font-gaming font-semibold bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 border border-zinc-300 dark:border-zinc-700 flex items-center gap-1.5 transition-colors"
+            className="px-3.5 py-2 rounded-xl text-xs font-gaming font-semibold bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 border border-zinc-300 dark:border-zinc-700 flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset</span>
@@ -560,50 +514,6 @@ export const LeaderboardPage = ({ hideHeroSlider = false }) => {
           </Link>
         )}
       </div>
-
-      {/* COLLAPSIBLE 5 TALENT TIER DISTRIBUTION BARCHART */}
-      {showTierDistribution && (
-        <div className="glass-panel rounded-2xl p-6 border border-zinc-200 dark:border-zinc-800 shadow-xl animate-fadeIn">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <BarChart3 className="w-5 h-5 text-red-600" />
-              <h3 className="text-base font-gaming font-bold text-zinc-900 dark:text-white uppercase tracking-wider">
-                Sebaran 5 Talent Tier PUBG Mobile (Total: {players.length} Pemain)
-              </h3>
-            </div>
-            <span className="text-xs font-mono text-zinc-500 dark:text-zinc-400">Model XGBoost Regressor (R² ~ 83.45%)</span>
-          </div>
-          <p className="text-xs text-zinc-600 dark:text-zinc-400 mb-4">
-            Pemula (0-20), Menengah (20-40), Mahir (40-60), Berpotensi (60-80), Master (80-100).
-          </p>
-          <div className="h-56 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={tierDistributionData} margin={{ top: 10, right: 10, left: -20, bottom: 10 }}>
-                <XAxis
-                  dataKey="name"
-                  stroke="#71717a"
-                  tick={{ fill: "#71717a", fontSize: 11, fontFamily: "Rajdhani" }}
-                />
-                <YAxis stroke="#71717a" tick={{ fill: "#71717a", fontSize: 11 }} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "rgba(24, 24, 27, 0.95)",
-                    borderColor: "rgba(255, 255, 255, 0.1)",
-                    borderRadius: "12px",
-                    color: "#fff",
-                    fontSize: "12px",
-                  }}
-                />
-                <Bar dataKey="count" radius={[6, 6, 0, 0]}>
-                  {tierDistributionData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      )}
 
       {/* ROLE FILTER TABS */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
