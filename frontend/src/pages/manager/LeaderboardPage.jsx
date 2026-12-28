@@ -487,7 +487,8 @@ export const LeaderboardPage = ({ hideHeroSlider = false }) => {
       </div>
 
       {/* TOP KPI CARDS */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {/* TOP KPI CARDS */}
+      <div className={`grid grid-cols-1 gap-4 ${isManager ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
         {/* KPI 1: Players Count */}
         <div className="glass-panel rounded-2xl p-4 sm:p-5 border border-zinc-200 dark:border-zinc-800 flex items-center justify-between shadow-sm">
           <div>
@@ -532,30 +533,32 @@ export const LeaderboardPage = ({ hideHeroSlider = false }) => {
           </div>
         </div>
 
-        {/* KPI 3: Daftar Incaran Squad */}
-        <Link
-          to="/manager/shortlists"
-          className="glass-panel rounded-2xl p-4 sm:p-5 border border-zinc-200 dark:border-zinc-800 flex items-center justify-between hover:border-red-600/50 transition-all group shadow-sm"
-        >
-          <div>
-            <span className="text-[11px] font-gaming uppercase tracking-wider text-zinc-500 dark:text-zinc-400 block mb-1">
-              Daftar Incaran Tim
-            </span>
-            <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-gaming font-black text-zinc-900 dark:text-white group-hover:text-red-600 transition-colors">
-                {shortlist.length}
+        {/* KPI 3: Daftar Incaran Squad (Hanya untuk Manager) */}
+        {isManager && (
+          <Link
+            to="/manager/shortlists"
+            className="glass-panel rounded-2xl p-4 sm:p-5 border border-zinc-200 dark:border-zinc-800 flex items-center justify-between hover:border-red-600/50 transition-all group shadow-sm"
+          >
+            <div>
+              <span className="text-[11px] font-gaming uppercase tracking-wider text-zinc-500 dark:text-zinc-400 block mb-1">
+                Daftar Incaran Tim
               </span>
-              <span className="text-sm font-gaming text-zinc-500 dark:text-zinc-400">/ 20 Target</span>
+              <div className="flex items-baseline gap-2">
+                <span className="text-3xl font-gaming font-black text-zinc-900 dark:text-white group-hover:text-red-600 transition-colors">
+                  {shortlist.length}
+                </span>
+                <span className="text-sm font-gaming text-zinc-500 dark:text-zinc-400">/ 5 Target</span>
+              </div>
+              <span className="text-[10px] text-red-600 flex items-center gap-1 mt-1 font-semibold">
+                <span>Buka Daftar Incaran</span>
+                <ChevronRightIcon className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
+              </span>
             </div>
-            <span className="text-[10px] text-red-600 flex items-center gap-1 mt-1 font-semibold">
-              <span>Buka Daftar Incaran</span>
-              <ChevronRightIcon className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
-            </span>
-          </div>
-          <div className="w-12 h-12 rounded-2xl bg-red-600 text-white flex items-center justify-center font-bold shadow-sm shrink-0 group-hover:scale-105 transition-transform">
-            <BookmarkCheck className="w-6 h-6" />
-          </div>
-        </Link>
+            <div className="w-12 h-12 rounded-2xl bg-red-600 text-white flex items-center justify-center font-bold shadow-sm shrink-0 group-hover:scale-105 transition-transform">
+              <BookmarkCheck className="w-6 h-6" />
+            </div>
+          </Link>
+        )}
       </div>
 
       {/* COLLAPSIBLE 5 TALENT TIER DISTRIBUTION BARCHART */}

@@ -387,3 +387,44 @@ export function getPlayerRecruitmentInfo(player) {
     return formatRecruitmentBadge("Under Contract", PRO_ESPORTS_TEAMS[teamIndex]);
   }
 }
+
+export const TOP_PERIOD_OPTIONS = [
+  { key: "all", label: "Semua" },
+  { key: "today", label: "Hari Ini" },
+  { key: "week", label: "Minggu Ini" },
+  { key: "month", label: "Bulan Ini" },
+  { key: "year", label: "Tahun Ini" },
+];
+
+/**
+ * Filter dan urutkan Top N pemain talenta aktif (bukan 2.500 dataset latih)
+ * berdasarkan periode waktu: "all" | "today" | "week" | "month" | "year".
+ */
+export function getTopActivePlayersByPeriod(players = [], period = "all", limit = 10) {
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const sevenDaysAgo = now.getTime() - 7 * 24 * 60 * 60 * 1000;
+
+  return (players || [])
+    .filter((p) => {
+      const isReal = Boolean(p?.isRealTalent || String(p?.Player_ID || "").startsWith("USR-"));
+      if (!isReal) return false;
+
+      if (period === "all") return true;
+      const ts = p?.created_at ? new Date(p.created_at).getTime() : 0;
+      if (!ts || Number.isNaN(ts)) return false;
+
+      if (period === "today") return ts >= startOfToday;
+      if (period === "week") return ts >= sevenDaysAgo;
+      if (period === "month") {
+        const d = new Date(ts);
+        return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+      }
+      if (period === "year") {
+        return new Date(ts).getFullYear() === now.getFullYear();
+      }
+      return true;
+    })
+    .sort((a, b) => (Number(b.Player_Score) || 0) - (Number(a.Player_Score) || 0))
+    .slice(0, limit);
+}

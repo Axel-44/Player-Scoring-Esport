@@ -9,12 +9,16 @@
  * 6. Widget Agenda Turnamen Terkini (PMSL SEA & PMGC Hub)
  */
 
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { usePlayerStore } from "../../context/PlayerStoreContext";
 import { FeaturedPlayerHeroSlider } from "../../components/common/FeaturedPlayerHeroSlider";
-import { getPlayerAvatar } from "../../utils/avatarUtils";
+import {
+  getPlayerAvatar,
+  getTopActivePlayersByPeriod,
+  TOP_PERIOD_OPTIONS,
+} from "../../utils/avatarUtils";
 import esportsData from "../../data/esportsNews.json";
 import {
   ResponsiveContainer,
@@ -109,10 +113,10 @@ export const PlayerDashboard = () => {
             ]
           : []);
 
-  // Cuplikan Top 5 Pemain di Leaderboard
-  const topFivePlayers = [...players]
-    .sort((a, b) => (Number(b.Player_Score) || 0) - (Number(a.Player_Score) || 0))
-    .slice(0, 5);
+  const [topPeriod, setTopPeriod] = useState("all");
+
+  // Cuplikan Top 10 Pemain Talenta Aktif (Tanpa 2.500 Data Latih Kaggle)
+  const topTenPlayers = getTopActivePlayersByPeriod(players, topPeriod, 10);
 
   // Cuplikan Turnamen Aktif
   const activeTournament = esportsData?.tournaments?.[0] || null;
@@ -479,31 +483,54 @@ export const PlayerDashboard = () => {
           </div>
         </div>
 
-        {/* Kolom Kanan (5/12): Mini Leaderboard Preview */}
+        {/* Kolom Kanan (5/12): Mini Leaderboard Preview Top 10 Talenta Aktif */}
         <div className="lg:col-span-5 rounded-3xl p-6 sm:p-7 border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181b] shadow-sm space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-gaming font-bold text-zinc-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
                 <Trophy className="w-4 h-4 text-red-600" />
-                <span>TOP 5 KANDIDAT GLOBAL</span>
+                <span>TOP 10 KANDIDAT AKTIF</span>
               </h2>
               <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                Tolok ukur standar skor persaingan di Leaderboard saat ini.
+                Peringkat pemain aktif (tanpa data latih) berdasarkan periode waktu.
               </p>
             </div>
 
             <Link
               to="/manager/leaderboard"
-              className="text-xs font-gaming font-bold text-red-600 hover:text-red-700 flex items-center gap-1 uppercase tracking-wider"
+              className="text-xs font-gaming font-bold text-red-600 hover:text-red-700 flex items-center gap-1 uppercase tracking-wider shrink-0"
             >
-              <span>Semua Roster</span>
+              <span>Semua</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
-          {/* Roster List Top 5 */}
-          <div className="space-y-2.5">
-            {topFivePlayers.map((p, idx) => {
+          {/* Filter Periode Waktu */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {TOP_PERIOD_OPTIONS.map((opt) => (
+              <button
+                key={opt.key}
+                type="button"
+                onClick={() => setTopPeriod(opt.key)}
+                className={`px-2.5 py-1 rounded-lg text-[10px] font-gaming font-bold uppercase transition-colors cursor-pointer ${
+                  topPeriod === opt.key
+                    ? "bg-red-600 text-white"
+                    : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Roster List Top 10 */}
+          <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
+            {topTenPlayers.length === 0 ? (
+              <div className="py-8 text-center text-xs font-mono text-zinc-500 dark:text-zinc-400">
+                Belum ada data pertandingan pada periode ini.
+              </div>
+            ) : (
+              topTenPlayers.map((p, idx) => {
               const avatar = getPlayerAvatar(p);
               return (
                 <div
@@ -549,7 +576,8 @@ export const PlayerDashboard = () => {
                   </div>
                 </div>
               );
-            })}
+            })
+            )}
           </div>
 
           <Link

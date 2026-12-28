@@ -9,12 +9,17 @@
  * 6. Top 5 Prospek Rekomendasi Sistem Machine Learning
  */
 
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { usePlayerStore } from "../../context/PlayerStoreContext";
 import { FeaturedPlayerHeroSlider } from "../../components/common/FeaturedPlayerHeroSlider";
-import { getPlayerAvatar, getPlayerRoleInfo } from "../../utils/avatarUtils";
+import {
+  getPlayerAvatar,
+  getPlayerRoleInfo,
+  getTopActivePlayersByPeriod,
+  TOP_PERIOD_OPTIONS,
+} from "../../utils/avatarUtils";
 import {
   Users,
   Trophy,
@@ -70,10 +75,10 @@ export const ManagerDashboard = () => {
     { fraggers: 0, snipers: 0, controllers: 0, support: 0 }
   );
 
-  // Top 5 Rekomendasi Prospek
-  const topFiveProspects = [...players]
-    .sort((a, b) => (Number(b.Player_Score) || 0) - (Number(a.Player_Score) || 0))
-    .slice(0, 5);
+  const [topPeriod, setTopPeriod] = useState("all");
+
+  // Top 10 Rekomendasi Prospek Talenta Aktif (Tanpa 2.500 Data Latih)
+  const topTenProspects = getTopActivePlayersByPeriod(players, topPeriod, 10);
 
   return (
     <div className="space-y-8 animate-fadeIn pb-16">
@@ -427,31 +432,55 @@ export const ManagerDashboard = () => {
         </div>
       </div>
 
-      {/* 5. TOP 5 PROSPEK REKOMENDASI MACHINE LEARNING */}
+      {/* 5. TOP 10 PROSPEK TALENTA AKTIF BERDASARKAN PERIODE */}
       <div className="rounded-3xl p-6 sm:p-7 border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181b] shadow-sm space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-gaming font-bold text-zinc-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
               <Trophy className="w-4 h-4 text-red-600" />
-              <span>TOP 5 KANDIDAT SKOR TERTINGGI (XGBOOST ML HIGHEST RANKED)</span>
+              <span>TOP 10 KANDIDAT SKOR TERTINGGI (TALENTA AKTIF)</span>
             </h2>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-              Kandidat dengan performa indeks Machine Learning tertinggi dari 2.500 data pemain.
+              Peringkat pemain aktif terdaftar (tanpa data latih 2.500) berdasarkan periode waktu.
             </p>
           </div>
 
-          <Link
-            to="/manager/leaderboard"
-            className="py-1.5 px-3.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 font-gaming font-bold text-xs uppercase tracking-wider inline-flex items-center gap-1.5 transition-colors"
-          >
-            <span>LIHAT 2.500+ DI LEADERBOARD</span>
-            <ExternalLink className="w-3.5 h-3.5 text-red-600" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {TOP_PERIOD_OPTIONS.map((opt) => (
+                <button
+                  key={opt.key}
+                  type="button"
+                  onClick={() => setTopPeriod(opt.key)}
+                  className={`px-2.5 py-1.5 rounded-lg text-[10px] font-gaming font-bold uppercase transition-colors cursor-pointer ${
+                    topPeriod === opt.key
+                      ? "bg-red-600 text-white"
+                      : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            <Link
+              to="/manager/leaderboard"
+              className="py-1.5 px-3.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 font-gaming font-bold text-xs uppercase tracking-wider inline-flex items-center gap-1.5 transition-colors"
+            >
+              <span>LIHAT LEADERBOARD</span>
+              <ExternalLink className="w-3.5 h-3.5 text-red-600" />
+            </Link>
+          </div>
         </div>
 
-        {/* Top 5 Cards Grid */}
+        {/* Top 10 Cards Grid */}
+        {topTenProspects.length === 0 ? (
+          <div className="py-10 text-center text-xs font-mono text-zinc-500 dark:text-zinc-400">
+            Belum ada kandidat talenta aktif yang masuk pada periode ini.
+          </div>
+        ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 pt-1">
-          {topFiveProspects.map((p, idx) => {
+          {topTenProspects.map((p, idx) => {
             const avatar = getPlayerAvatar(p);
             const roleInfo = getPlayerRoleInfo(p);
             return (
@@ -501,6 +530,7 @@ export const ManagerDashboard = () => {
             );
           })}
         </div>
+        )}
       </div>
     </div>
   );
