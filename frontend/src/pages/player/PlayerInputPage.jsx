@@ -131,6 +131,7 @@ export const PlayerInputPage = () => {
 
   const screenshotInputRef = useRef(null);
   const errorRef = useRef(null);
+  const visionCardRef = useRef(null);
   const [screenshotPreview, setScreenshotPreview] = useState(null);
   const [compressingImage, setCompressingImage] = useState(false);
 
@@ -508,6 +509,11 @@ export const PlayerInputPage = () => {
       if (screenshotInputRef.current) {
         screenshotInputRef.current.value = "";
       }
+
+      // 4. Auto-scroll ke tampilan Kartu Scout Vision hasil kalkulasi
+      setTimeout(() => {
+        visionCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 150);
     } catch (err) {
       const rawMsg = err?.message || "";
       const friendlyMsg =
@@ -1331,7 +1337,10 @@ export const PlayerInputPage = () => {
           </div>
 
           {/* Kartu Profil Vision Utama */}
-          <div className="rounded-3xl border border-zinc-800 dark:border-zinc-800 light:border-zinc-200 overflow-hidden shadow-sm">
+          <div
+            ref={visionCardRef}
+            className="rounded-3xl border border-zinc-800 dark:border-zinc-800 light:border-zinc-200 overflow-hidden shadow-sm scroll-mt-6"
+          >
             <PlayerVisionCard
               playerData={{
                 ...(savedRecord || formData),

@@ -346,11 +346,8 @@ function formatRecruitmentBadge(status, team) {
 export function getPlayerRecruitmentInfo(player) {
   if (!player) return formatRecruitmentBadge("Open to Trial / Free Agent", "Free Agent");
 
-  // 1. Cek jika pemain adalah akun user login saat ini
-  const isCurrentUser =
-    player.isCurrentUser ||
-    player.is_current_user ||
-    (player.Player_ID && String(player.Player_ID).startsWith("USR-"));
+  // 1. Cek jika pemain adalah akun user login saat ini (JANGAN pakai prefix USR- agar tidak menimpa player lain)
+  const isCurrentUser = Boolean(player.isCurrentUser || player.is_current_user);
 
   if (isCurrentUser && typeof window !== "undefined") {
     try {

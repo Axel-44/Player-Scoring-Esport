@@ -291,79 +291,12 @@ export const FeaturedPlayerHeroSlider = () => {
                   </div>
                 ))}
               </div>
-
-              {/* Tombol Aksi: Solid Red & Dark Neutral */}
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                {/* Tombol Utama: Solid Red */}
-                <button
-                  onClick={() => setSelectedModalPlayer(currentSlide.rawPlayerObj)}
-                  className="px-6 py-2.5 rounded bg-red-600 hover:bg-red-700 active:bg-red-800 text-white font-gaming font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer shadow-sm"
-                >
-                  Lihat Profil Lengkap
-                </button>
-
-                {/* Tombol Sekunder: Neutral Dark */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    const el = document.getElementById("roster-grid");
-                    if (el) {
-                      el.scrollIntoView({ behavior: "smooth" });
-                    } else {
-                      window.location.href = "/manager/leaderboard";
-                    }
-                  }}
-                  className="px-5 py-2.5 rounded bg-zinc-100 dark:bg-zinc-800/90 hover:bg-zinc-200 dark:hover:bg-zinc-700 border border-zinc-300 dark:border-zinc-700/80 text-zinc-800 dark:text-zinc-200 font-gaming font-semibold text-xs uppercase tracking-wider transition-colors flex items-center gap-2 cursor-pointer"
-                >
-                  <Users className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
-                  <span>Scout Semua Roster</span>
-                </button>
-
-                {/* Komparasi Link (Khusus Manager) */}
-                {isManager && (
-                  <Link
-                    to="/manager/compare"
-                    className="px-3 py-2 text-xs font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400 hover:text-red-600 dark:hover:text-white transition-colors flex items-center gap-1.5"
-                  >
-                    <span>Bandingkan</span>
-                    <ExternalLink className="w-3 h-3 text-zinc-400 dark:text-zinc-500" />
-                  </Link>
-                )}
-              </div>
             </div>
 
             {/* ========================================================== */}
-            {/* BOTTOM NAV: THUMBNAILS & KONTROL OTOMATIS BORDER-ZINC-800  */}
+            {/* BOTTOM NAV: KONTROL OTOMATIS MINIMALIS                    */}
             {/* ========================================================== */}
-            <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-zinc-200 dark:border-zinc-800/60">
-
-              {/* Player Thumbnails */}
-              <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
-                {FEATURED_SLIDES.map((slide, idx) => {
-                  const isActive = idx === currentIndex;
-                  return (
-                    <button
-                      key={slide.id}
-                      onClick={() => handleSelectSlide(idx)}
-                      className={`flex items-center gap-2 px-2.5 py-1.5 rounded border transition-colors text-left cursor-pointer ${isActive
-                          ? "bg-zinc-100 dark:bg-zinc-800/90 border-red-600 text-zinc-900 dark:text-white"
-                          : "bg-white dark:bg-zinc-900/40 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:border-zinc-400 dark:hover:border-zinc-700 hover:text-zinc-900 dark:hover:text-zinc-300"
-                        }`}
-                    >
-                      <div className="w-7 h-7 rounded-sm overflow-hidden bg-black shrink-0 border border-zinc-300 dark:border-zinc-800">
-                        <img
-                          src={slide.image}
-                          alt={slide.ign}
-                          className="w-full h-full object-cover object-top"
-                        />
-                      </div>
-                      <span className="text-xs font-gaming font-bold tracking-wide">
-                        {slide.ign}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="pt-4 flex items-center justify-end gap-4 border-t border-zinc-200 dark:border-zinc-800/60">
 
               {/* Slider Controls di Pojok Kanan Bawah (Otomatis tanpa tombol Play/Pause manual) */}
               <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
