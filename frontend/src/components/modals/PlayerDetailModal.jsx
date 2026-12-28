@@ -26,6 +26,13 @@ import {
   ArrowRight,
   Printer,
   TrendingUp,
+  Smartphone,
+  Calendar,
+  Briefcase,
+  Phone,
+  Share2,
+  Copy,
+  ExternalLink,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -57,6 +64,7 @@ export const PlayerDetailModal = ({ player, onClose }) => {
   const [showNotesInput, setShowNotesInput] = useState(false);
   const [activeTab, setActiveTab] = useState("vision"); // "vision" | "stats" | "matches"
   const [showReportModal, setShowReportModal] = useState(false);
+  const [copiedDiscord, setCopiedDiscord] = useState(false);
 
   // Sinkronkan activePlayer jika prop player berubah
   React.useEffect(() => {
@@ -348,7 +356,7 @@ export const PlayerDetailModal = ({ player, onClose }) => {
         </div>
 
         {activeTab === "vision" ? (
-          <div className="pt-2 animate-fadeIn">
+          <div className="pt-2 space-y-4 animate-fadeIn">
             <PlayerVisionCard
               playerData={{
                 ...activePlayer,
@@ -362,6 +370,130 @@ export const PlayerDetailModal = ({ player, onClose }) => {
               }}
               customAvatar={isCurrentCandidateUser ? playerAvatar : null}
             />
+
+            {/* Biodata & Kontak Resmi Atlet (Terlihat oleh Manager & Pengguna Lain) */}
+            {(() => {
+              const infoSource = isCurrentCandidateUser ? { ...activePlayer, ...playerProfile } : activePlayer;
+              const ageVal = infoSource.age || "-";
+              const cityVal = infoSource.origin_city || "-";
+              const deviceVal = infoSource.device || "-";
+              const teamVal = infoSource.team_name || "Free Agent";
+              const statusVal = infoSource.recruitment_status || "Open to Trial / Free Agent";
+              const igVal = infoSource.instagram || "";
+              const dcVal = infoSource.discord || "";
+              const waVal = infoSource.whatsapp || "";
+
+              const igHref = igVal
+                ? igVal.startsWith("http")
+                  ? igVal
+                  : `https://instagram.com/${igVal.replace(/^@/, "").trim()}`
+                : null;
+              const waDigits = String(waVal || "").replace(/[^0-9+]/g, "");
+              const waNumber = waDigits.startsWith("+62")
+                ? waDigits.slice(1)
+                : waDigits.startsWith("0")
+                ? "62" + waDigits.slice(1)
+                : waDigits.replace(/^\+/, "");
+              const waHref = waNumber ? `https://wa.me/${waNumber}` : null;
+
+              return (
+                <div className="p-4 sm:p-5 rounded-2xl bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 dark:border-zinc-800 pb-2.5">
+                    <h4 className="text-xs font-gaming font-bold text-zinc-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
+                      <Briefcase className="w-4 h-4 text-red-600" />
+                      <span>BIODATA &amp; KONTAK RESMI ATLET</span>
+                    </h4>
+                    <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-red-600/10 text-red-600 border border-red-600/30 font-bold">
+                      {teamVal} • {statusVal}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <div className="p-3 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 flex items-center gap-2.5">
+                      <MapPin className="w-4 h-4 text-red-600 shrink-0" />
+                      <div className="min-w-0">
+                        <span className="text-[10px] font-mono text-zinc-500 uppercase block">Asal Kota</span>
+                        <span className="font-semibold text-zinc-900 dark:text-white truncate block">{cityVal}</span>
+                      </div>
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 flex items-center gap-2.5">
+                      <Calendar className="w-4 h-4 text-red-600 shrink-0" />
+                      <div className="min-w-0">
+                        <span className="text-[10px] font-mono text-zinc-500 uppercase block">Usia</span>
+                        <span className="font-semibold text-zinc-900 dark:text-white truncate block">
+                          {ageVal !== "-" ? `${ageVal} Tahun` : "-"}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 flex items-center gap-2.5">
+                      <Smartphone className="w-4 h-4 text-red-600 shrink-0" />
+                      <div className="min-w-0">
+                        <span className="text-[10px] font-mono text-zinc-500 uppercase block">Device Utama</span>
+                        <span className="font-semibold text-zinc-900 dark:text-white truncate block">{deviceVal}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Tautan Sosial Media & Kontak Langsung */}
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {igHref ? (
+                      <a
+                        href={igHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-1.5 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 hover:border-red-600 text-xs font-mono font-semibold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5 transition-colors"
+                      >
+                        <Share2 className="w-3.5 h-3.5 text-pink-500" />
+                        <span>IG: {igVal}</span>
+                        <ExternalLink className="w-3 h-3 text-zinc-400" />
+                      </a>
+                    ) : (
+                      <span className="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-[11px] font-mono text-zinc-400">
+                        IG: Belum diisi
+                      </span>
+                    )}
+
+                    {dcVal ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(dcVal);
+                          setCopiedDiscord(true);
+                          setTimeout(() => setCopiedDiscord(false), 2000);
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 hover:border-indigo-500 text-xs font-mono font-semibold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5 transition-colors cursor-pointer"
+                        title="Klik untuk menyalin Discord Tag"
+                      >
+                        <Copy className="w-3.5 h-3.5 text-indigo-500" />
+                        <span>{copiedDiscord ? "Tersalin!" : `Discord: ${dcVal}`}</span>
+                      </button>
+                    ) : (
+                      <span className="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-[11px] font-mono text-zinc-400">
+                        Discord: Belum diisi
+                      </span>
+                    )}
+
+                    {waHref ? (
+                      <a
+                        href={waHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-gaming font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors shadow-sm"
+                      >
+                        <Phone className="w-3.5 h-3.5" />
+                        <span>WhatsApp: {waVal}</span>
+                      </a>
+                    ) : (
+                      <span className="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-[11px] font-mono text-zinc-400">
+                        WhatsApp: Belum diisi
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         ) : activeTab === "matches" ? (
           /* TAB RIWAYAT SELURUH SESI UPLOAD DARI KANDIDAT INI */

@@ -1294,6 +1294,7 @@ export const PlayerStoreProvider = ({ children }) => {
               avatar: prof.avatar_url || null,
               team_name: prof.team_name || "Free Agent",
               recruitment_status: prof.recruitment_status || "Open to Trial / Free Agent",
+              age: prof.age ? String(prof.age) : "",
               origin_city: prof.origin_city || "",
               device: prof.device || "",
               instagram: prof.instagram || "",

@@ -138,6 +138,16 @@ export const PlayerVisionCard = ({
 
   const { role, style, tagline } = getRoleAndStyle();
 
+  // Batas durasi maksimal per map PUBG Mobile (untuk rasio Durasi Bertahan yang transparan)
+  const MAP_MAX_SURVIVAL = {
+    erangel: 34,
+    miramar: 36,
+    vikendi: 28,
+    sanhok: 24,
+    livik: 15,
+  };
+  const maxMapSurvival = MAP_MAX_SURVIVAL[String(mapName || "erangel").toLowerCase()] || 34;
+
   // Cek apakah pemain baru belum memiliki riwayat pertandingan (Skor 0 / Unranked)
   const hasNoData =
     (!score || Number(score) === 0 || tier === "Unranked") &&
@@ -145,32 +155,21 @@ export const PlayerVisionCard = ({
     Number(damage) === 0 &&
     Number(survival) === 0;
 
-  // 1. COMBAT POWER
-  const combatPct = hasNoData
-    ? 0
-    : Math.min(99, Math.max(10, Math.round((kills / 10) * 45 + (damage / 900) * 55)));
-  // 2. AIM ACCURACY
-  const accuracyPct = hasNoData
-    ? 0
-    : Math.min(99, Math.max(10, Math.round((headshot / 45) * 60 + (longestKill / 220) * 40)));
-  // 3. SURVIVAL ZONE
+  // 5 Indikator Rasio Statistik Langsung (100% Transparan dari Data Input)
+  // 1. Eliminasi (Acuan 20 Kills)
+  const killsPct = hasNoData ? 0 : Math.min(100, Math.max(0, Math.round((Number(kills) / 20) * 100)));
+  // 2. Damage Dealt (Acuan 1500 HP)
+  const damagePct = hasNoData ? 0 : Math.min(100, Math.max(0, Math.round((Number(damage) / 1500) * 100)));
+  // 3. Akurasi Headshot (Langsung dari Headshot %)
+  const headshotPct = hasNoData ? 0 : Math.min(100, Math.max(0, Math.round(Number(headshot) || 0)));
+  // 4. Durasi Bertahan (Rasio terhadap durasi maksimal map)
   const survivalPct = hasNoData
     ? 0
-    : Math.min(99, Math.max(10, Math.round((survival / 29) * 65 + (distance / 7.5) * 35)));
-  // 4. TACTICAL IQ
-  const tacticalPct = hasNoData
+    : Math.min(100, Math.max(0, Math.round((Number(survival) / maxMapSurvival) * 100)));
+  // 5. Kontribusi Tim (Assists + Revives, acuan 10)
+  const teamContribPct = hasNoData
     ? 0
-    : Math.min(
-        99,
-        Math.max(10, Math.round(Math.max(10, 100 - (rank || 100) * 4) * 0.7 + (assists / 5) * 30))
-      );
-  // 5. SQUAD UTILITY
-  const utilityPct = hasNoData
-    ? 0
-    : Math.min(
-        99,
-        Math.max(10, Math.round((revives / 4) * 50 + ((heals + boosts) / 10) * 50))
-      );
+    : Math.min(100, Math.max(0, Math.round(((Number(assists) + Number(revives)) / 10) * 100)));
 
   return (
     <div
@@ -372,46 +371,70 @@ export const PlayerVisionCard = ({
                   <span>KARTU SCOUT VISION RESMI</span>
                 </h4>
                 <p className="text-[10px] sm:text-[11px] text-zinc-400 font-mono">
-                  Objective Evaluation based on XGBoost Inference
+                  Rasio Statistik Aktual Pertandingan (Skor Akhir oleh XGBoost)
                 </p>
               </div>
             </div>
 
-            {/* Minimalist Attribute Progress Bars */}
+            {/* Minimalist Direct-Stat Attribute Progress Bars */}
             <div className="space-y-2.5 pt-1">
               
-              {/* 1. COMBAT POWER */}
+              {/* 1. ELIMINASI (KILLS) */}
               <div className="flex items-center gap-2 sm:gap-2.5 text-xs">
                 <div className="w-4 flex justify-center text-red-500 shrink-0">
                   <Flame className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 </div>
-                <div className="w-28 sm:w-32 flex flex-col shrink-0 min-w-0">
+                <div className="w-28 sm:w-36 flex flex-col shrink-0 min-w-0">
                   <span className="font-gaming font-bold tracking-wider text-zinc-200 dark:text-zinc-200 light:text-zinc-800 text-[10px] sm:text-[11px] truncate">
-                    COMBAT POWER
+                    ELIMINASI (KILLS)
                   </span>
                   <span className="text-[9px] sm:text-[10px] font-mono text-zinc-400 truncate">
-                    {kills} Kills • {Math.round(damage)} Dmg
+                    {kills} / 20 Kills
                   </span>
                 </div>
                 <div className="flex-1 h-2 rounded-full bg-zinc-800 dark:bg-zinc-800 light:bg-zinc-200 overflow-hidden min-w-[36px]">
                   <div
                     className="h-full rounded-full bg-red-600 transition-all duration-700"
-                    style={{ width: `${combatPct}%` }}
+                    style={{ width: `${killsPct}%` }}
                   />
                 </div>
                 <span className="w-10 sm:w-14 text-right font-mono font-bold text-xs text-zinc-200 dark:text-zinc-200 light:text-zinc-800 shrink-0">
-                  {combatPct}%
+                  {killsPct}%
                 </span>
               </div>
 
-              {/* 2. AIM ACCURACY */}
+              {/* 2. DAMAGE DEALT */}
+              <div className="flex items-center gap-2 sm:gap-2.5 text-xs">
+                <div className="w-4 flex justify-center text-zinc-400 shrink-0">
+                  <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                </div>
+                <div className="w-28 sm:w-36 flex flex-col shrink-0 min-w-0">
+                  <span className="font-gaming font-bold tracking-wider text-zinc-200 dark:text-zinc-200 light:text-zinc-800 text-[10px] sm:text-[11px] truncate">
+                    DAMAGE DEALT
+                  </span>
+                  <span className="text-[9px] sm:text-[10px] font-mono text-zinc-400 truncate">
+                    {Math.round(damage)} / 1500 HP
+                  </span>
+                </div>
+                <div className="flex-1 h-2 rounded-full bg-zinc-800 dark:bg-zinc-800 light:bg-zinc-200 overflow-hidden min-w-[36px]">
+                  <div
+                    className="h-full rounded-full bg-red-600 transition-all duration-700"
+                    style={{ width: `${damagePct}%` }}
+                  />
+                </div>
+                <span className="w-10 sm:w-14 text-right font-mono font-bold text-xs text-zinc-200 dark:text-zinc-200 light:text-zinc-800 shrink-0">
+                  {damagePct}%
+                </span>
+              </div>
+
+              {/* 3. AKURASI HEADSHOT */}
               <div className="flex items-center gap-2 sm:gap-2.5 text-xs">
                 <div className="w-4 flex justify-center text-zinc-400 shrink-0">
                   <Crosshair className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 </div>
-                <div className="w-28 sm:w-32 flex flex-col shrink-0 min-w-0">
+                <div className="w-28 sm:w-36 flex flex-col shrink-0 min-w-0">
                   <span className="font-gaming font-bold tracking-wider text-zinc-200 dark:text-zinc-200 light:text-zinc-800 text-[10px] sm:text-[11px] truncate">
-                    AIM ACCURACY
+                    AKURASI HEADSHOT
                   </span>
                   <span className="text-[9px] sm:text-[10px] font-mono text-zinc-400 truncate">
                     {Number(headshot).toFixed(1)}% HS • {Math.round(longestKill)}m
@@ -420,25 +443,25 @@ export const PlayerVisionCard = ({
                 <div className="flex-1 h-2 rounded-full bg-zinc-800 dark:bg-zinc-800 light:bg-zinc-200 overflow-hidden min-w-[36px]">
                   <div
                     className="h-full rounded-full bg-red-600 transition-all duration-700"
-                    style={{ width: `${accuracyPct}%` }}
+                    style={{ width: `${headshotPct}%` }}
                   />
                 </div>
                 <span className="w-10 sm:w-14 text-right font-mono font-bold text-xs text-zinc-200 dark:text-zinc-200 light:text-zinc-800 shrink-0">
-                  {accuracyPct}%
+                  {headshotPct}%
                 </span>
               </div>
 
-              {/* 3. SURVIVAL ZONE */}
+              {/* 4. DURASI BERTAHAN */}
               <div className="flex items-center gap-2 sm:gap-2.5 text-xs">
                 <div className="w-4 flex justify-center text-zinc-400 shrink-0">
                   <Shield className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 </div>
-                <div className="w-28 sm:w-32 flex flex-col shrink-0 min-w-0">
+                <div className="w-28 sm:w-36 flex flex-col shrink-0 min-w-0">
                   <span className="font-gaming font-bold tracking-wider text-zinc-200 dark:text-zinc-200 light:text-zinc-800 text-[10px] sm:text-[11px] truncate">
-                    SURVIVAL ZONE
+                    DURASI BERTAHAN
                   </span>
                   <span className="text-[9px] sm:text-[10px] font-mono text-zinc-400 truncate">
-                    {Number(survival).toFixed(1)}m • {Number(distance).toFixed(1)} km
+                    {Number(survival).toFixed(1)} / {maxMapSurvival} mnt
                   </span>
                 </div>
                 <div className="flex-1 h-2 rounded-full bg-zinc-800 dark:bg-zinc-800 light:bg-zinc-200 overflow-hidden min-w-[36px]">
@@ -452,51 +475,27 @@ export const PlayerVisionCard = ({
                 </span>
               </div>
 
-              {/* 4. TACTICAL IQ */}
+              {/* 5. KONTRIBUSI TIM */}
               <div className="flex items-center gap-2 sm:gap-2.5 text-xs">
                 <div className="w-4 flex justify-center text-zinc-400 shrink-0">
                   <Brain className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 </div>
-                <div className="w-28 sm:w-32 flex flex-col shrink-0 min-w-0">
+                <div className="w-28 sm:w-36 flex flex-col shrink-0 min-w-0">
                   <span className="font-gaming font-bold tracking-wider text-zinc-200 dark:text-zinc-200 light:text-zinc-800 text-[10px] sm:text-[11px] truncate">
-                    TACTICAL IQ
+                    KONTRIBUSI TIM
                   </span>
                   <span className="text-[9px] sm:text-[10px] font-mono text-zinc-400 truncate">
-                    Rank #{rank} • {assists} Ast
+                    {assists} Ast • {revives} Rev / 10
                   </span>
                 </div>
                 <div className="flex-1 h-2 rounded-full bg-zinc-800 dark:bg-zinc-800 light:bg-zinc-200 overflow-hidden min-w-[36px]">
                   <div
                     className="h-full rounded-full bg-red-600 transition-all duration-700"
-                    style={{ width: `${tacticalPct}%` }}
+                    style={{ width: `${teamContribPct}%` }}
                   />
                 </div>
                 <span className="w-10 sm:w-14 text-right font-mono font-bold text-xs text-zinc-200 dark:text-zinc-200 light:text-zinc-800 shrink-0">
-                  {tacticalPct}%
-                </span>
-              </div>
-
-              {/* 5. SQUAD UTILITY */}
-              <div className="flex items-center gap-2 sm:gap-2.5 text-xs">
-                <div className="w-4 flex justify-center text-zinc-400 shrink-0">
-                  <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                </div>
-                <div className="w-28 sm:w-32 flex flex-col shrink-0 min-w-0">
-                  <span className="font-gaming font-bold tracking-wider text-zinc-200 dark:text-zinc-200 light:text-zinc-800 text-[10px] sm:text-[11px] truncate">
-                    SQUAD UTILITY
-                  </span>
-                  <span className="text-[9px] sm:text-[10px] font-mono text-zinc-400 truncate">
-                    {revives} Rev • {heals + boosts} Meds
-                  </span>
-                </div>
-                <div className="flex-1 h-2 rounded-full bg-zinc-800 dark:bg-zinc-800 light:bg-zinc-200 overflow-hidden min-w-[36px]">
-                  <div
-                    className="h-full rounded-full bg-red-600 transition-all duration-700"
-                    style={{ width: `${utilityPct}%` }}
-                  />
-                </div>
-                <span className="w-10 sm:w-14 text-right font-mono font-bold text-xs text-zinc-200 dark:text-zinc-200 light:text-zinc-800 shrink-0">
-                  {utilityPct}%
+                  {teamContribPct}%
                 </span>
               </div>
             </div>
