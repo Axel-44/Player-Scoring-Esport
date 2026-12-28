@@ -41,8 +41,6 @@ import {
   Upload,
   Trash2,
   Camera,
-  UserPlus,
-  Search,
   Clock,
   X,
 } from "lucide-react";
@@ -65,15 +63,11 @@ export const ManagerTeamProfilePage = () => {
   const {
     managerTeam,
     updateManagerTeam,
-    players,
     squadInvites,
-    sendSquadOffer,
     cancelSquadOffer,
     getTeamRosterMembers,
   } = usePlayerStore();
   const logoInputRef = useRef(null);
-  const [rosterSearch, setRosterSearch] = useState("");
-  const [offerMessage, setOfferMessage] = useState("");
 
   const [form, setForm] = useState({
     name: managerTeam?.name || (isDemo ? "Apex Predator Esports" : (user?.user_metadata?.full_name ? `Tim ${user.user_metadata.full_name}` : "")),
@@ -757,7 +751,7 @@ export const ManagerTeamProfilePage = () => {
               </div>
             </div>
 
-            {/* Bagian 5: Kelola Anggota Squad dari Leaderboard (Dengan Persetujuan Player) */}
+            {/* Bagian 5: Anggota Roster Squad Saat Ini (Resmi & Pending) */}
             {(() => {
               const currentRoster = getTeamRosterMembers({ id: managerTeam?.id, name: form.name });
               const pendingOffers = (squadInvites || []).filter(
@@ -767,188 +761,82 @@ export const ManagerTeamProfilePage = () => {
                     (inv.teamName || "").toLowerCase().trim() === (form.name || "").toLowerCase().trim())
               );
 
-              // Daftar kandidat unik dari Leaderboard (prioritaskan talenta terdaftar / skor tertinggi)
-              const uniqueCandidatesMap = new Map();
-              for (const p of players || []) {
-                const key = p.user_id
-                  ? `uid:${p.user_id}`
-                  : `ign:${(p.IGN || p.Player_ID || "").toLowerCase().trim()}`;
-                const existing = uniqueCandidatesMap.get(key);
-                if (!existing || Number(p.Player_Score || 0) > Number(existing.Player_Score || 0)) {
-                  uniqueCandidatesMap.set(key, p);
-                }
-              }
-              const q = rosterSearch.toLowerCase().trim();
-              const candidateList = Array.from(uniqueCandidatesMap.values())
-                .filter((p) => {
-                  if (!q) return Boolean(p.isRealTalent) || String(p.Player_ID || "").startsWith("USR-");
-                  return (
-                    (p.IGN || "").toLowerCase().includes(q) ||
-                    (p.Player_ID || "").toLowerCase().includes(q)
-                  );
-                })
-                .slice(0, 6);
-
               return (
                 <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 space-y-4 shadow-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 dark:border-zinc-800 pb-3">
                     <h2 className="text-sm font-gaming font-black text-zinc-900 dark:text-zinc-100 tracking-wider uppercase flex items-center gap-2">
                       <Users className="w-4 h-4 text-red-500" />
-                      <span>5. REKRUT ANGGOTA SQUAD (DARI LEADERBOARD)</span>
+                      <span>5. ANGGOTA ROSTER SQUAD SAAT INI</span>
                     </h2>
-                    <span className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
-                      Wajib Persetujuan Player
-                    </span>
+                    <Link
+                      to="/manager/shortlists"
+                      className="text-[11px] font-gaming font-bold text-red-600 hover:underline uppercase"
+                    >
+                      Rekrut via Daftar Incaran &rarr;
+                    </Link>
                   </div>
 
-                  {offerMessage && (
-                    <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400 text-xs font-semibold">
-                      {offerMessage}
-                    </div>
-                  )}
-
-                  {/* Anggota Resmi & Menunggu Persetujuan */}
-                  {(currentRoster.length > 0 || pendingOffers.length > 0) && (
-                    <div className="space-y-2">
-                      <p className="text-[11px] font-mono uppercase text-zinc-500 dark:text-zinc-400 font-bold">
-                        Status Roster Squad Saat Ini:
-                      </p>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        {currentRoster.map((m) => (
-                          <div
-                            key={m.id}
-                            className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30"
-                          >
-                            <div className="flex items-center gap-2 min-w-0">
-                              <img
-                                src={getPlayerAvatar(m)}
-                                alt={m.IGN}
-                                className="w-8 h-8 rounded-lg object-cover object-top shrink-0"
-                              />
-                              <div className="min-w-0">
-                                <div className="text-xs font-gaming font-bold text-zinc-900 dark:text-white truncate">
-                                  {m.IGN}
-                                </div>
-                                <div className="text-[10px] font-mono text-emerald-700 dark:text-emerald-400 truncate">
-                                  {m.Role} • {Number(m.Player_Score).toFixed(1)}
-                                </div>
-                              </div>
-                            </div>
-                            <span className="px-2 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-gaming font-bold uppercase shrink-0">
-                              Resmi
-                            </span>
-                          </div>
-                        ))}
-
-                        {pendingOffers.map((inv) => (
-                          <div
-                            key={inv.id}
-                            className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30"
-                          >
+                  {currentRoster.length > 0 || pendingOffers.length > 0 ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {currentRoster.map((m) => (
+                        <div
+                          key={m.id}
+                          className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <img
+                              src={getPlayerAvatar(m)}
+                              alt={m.IGN}
+                              className="w-8 h-8 rounded-lg object-cover object-top shrink-0"
+                            />
                             <div className="min-w-0">
                               <div className="text-xs font-gaming font-bold text-zinc-900 dark:text-white truncate">
-                                {inv.playerIgn}
+                                {m.IGN}
                               </div>
-                              <div className="text-[10px] font-mono text-amber-700 dark:text-amber-400 flex items-center gap-1">
-                                <Clock className="w-3 h-3" />
-                                <span>Menunggu ACC Player</span>
+                              <div className="text-[10px] font-mono text-emerald-700 dark:text-emerald-400 truncate">
+                                {m.Role} • {Number(m.Player_Score).toFixed(1)}
                               </div>
                             </div>
-                            <button
-                              type="button"
-                              onClick={() => cancelSquadOffer(inv.id)}
-                              className="p-1 rounded-lg text-zinc-500 hover:text-red-600 hover:bg-red-500/10 transition-colors cursor-pointer"
-                              title="Batalkan tawaran"
-                            >
-                              <X className="w-3.5 h-3.5" />
-                            </button>
                           </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                          <span className="px-2 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-gaming font-bold uppercase shrink-0">
+                            Resmi
+                          </span>
+                        </div>
+                      ))}
 
-                  {/* Cari & Undang Pemain dari Leaderboard */}
-                  <div className="space-y-2.5">
-                    <div className="relative">
-                      <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-2.5 pointer-events-none" />
-                      <input
-                        type="text"
-                        value={rosterSearch}
-                        onChange={(e) => setRosterSearch(e.target.value)}
-                        placeholder="Cari IGN pemain dari Leaderboard untuk diundang masuk squad..."
-                        className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-xs text-zinc-900 dark:text-white focus:outline-none focus:border-red-600"
-                      />
-                    </div>
-
-                    {candidateList.length === 0 ? (
-                      <p className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 py-2">
-                        Ketik IGN pemain untuk mencari dari seluruh daftar Leaderboard.
-                      </p>
-                    ) : (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        {candidateList.map((p) => {
-                          const ignNorm = (p.IGN || "").toLowerCase().trim();
-                          const isMember = currentRoster.some(
-                            (m) =>
-                              (p.user_id && m.user_id === p.user_id) ||
-                              (ignNorm && (m.IGN || "").toLowerCase().trim() === ignNorm)
-                          );
-                          const isPending = pendingOffers.some(
-                            (inv) =>
-                              (p.user_id && inv.playerUserId === p.user_id) ||
-                              (ignNorm && (inv.playerIgn || "").toLowerCase().trim() === ignNorm)
-                          );
-
-                          return (
-                            <div
-                              key={p.Player_ID}
-                              className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800"
-                            >
-                              <div className="flex items-center gap-2 min-w-0">
-                                <img
-                                  src={getPlayerAvatar(p)}
-                                  alt={p.IGN || p.Player_ID}
-                                  className="w-8 h-8 rounded-lg object-cover object-top shrink-0"
-                                />
-                                <div className="min-w-0">
-                                  <div className="text-xs font-gaming font-bold text-zinc-900 dark:text-white truncate">
-                                    {p.IGN || p.Player_ID}
-                                  </div>
-                                  <div className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400 truncate">
-                                    Skor {Number(p.Player_Score || 0).toFixed(1)} • {p.Tier}
-                                  </div>
-                                </div>
-                              </div>
-
-                              {isMember ? (
-                                <span className="text-[10px] font-gaming font-bold text-emerald-600 uppercase shrink-0">
-                                  Gabung
-                                </span>
-                              ) : isPending ? (
-                                <span className="text-[10px] font-gaming font-bold text-amber-600 uppercase shrink-0">
-                                  Pending
-                                </span>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    const res = sendSquadOffer(p);
-                                    setOfferMessage(res.message);
-                                    setTimeout(() => setOfferMessage(""), 4000);
-                                  }}
-                                  className="px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[10px] font-gaming font-bold uppercase flex items-center gap-1 shrink-0 cursor-pointer transition-colors"
-                                >
-                                  <UserPlus className="w-3 h-3" />
-                                  <span>Undang</span>
-                                </button>
-                              )}
+                      {pendingOffers.map((inv) => (
+                        <div
+                          key={inv.id}
+                          className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30"
+                        >
+                          <div className="min-w-0">
+                            <div className="text-xs font-gaming font-bold text-zinc-900 dark:text-white truncate">
+                              {inv.playerIgn}
                             </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
+                            <div className="text-[10px] font-mono text-amber-700 dark:text-amber-400 flex items-center gap-1">
+                              <Clock className="w-3 h-3" />
+                              <span>Menunggu ACC Player</span>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => cancelSquadOffer(inv.id)}
+                            className="p-1 rounded-lg text-zinc-500 hover:text-red-600 hover:bg-red-500/10 transition-colors cursor-pointer"
+                            title="Batalkan tawaran"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs font-mono text-zinc-500 dark:text-zinc-400 py-2">
+                      Belum ada anggota squad resmi atau tawaran pending. Rekrut kandidat melalui halaman{" "}
+                      <Link to="/manager/shortlists" className="text-red-600 font-bold hover:underline">
+                        Daftar Incaran
+                      </Link>.
+                    </p>
+                  )}
                 </div>
               );
             })()}

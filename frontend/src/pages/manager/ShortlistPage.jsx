@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { getPlayerAvatar } from "../../utils/avatarUtils";
 import { ScoutingReportModal } from "../../components/modals/ScoutingReportModal";
+import { ConfirmActionModal } from "../../components/common/ConfirmActionModal";
 
 export const ShortlistPage = () => {
   const {
@@ -42,6 +43,7 @@ export const ShortlistPage = () => {
   const [noteText, setNoteText] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [reportPlayer, setReportPlayer] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [offerFeedback, setOfferFeedback] = useState("");
 
   const activeRosterMembers = getTeamRosterMembers(managerTeam);
@@ -247,31 +249,34 @@ export const ShortlistPage = () => {
                         </td>
 
                         {/* Editable Notes Cell */}
-                        <td className="py-3.5 px-4">
+                        <td className="py-3.5 px-4 max-w-[220px] whitespace-normal">
                           {isEditing ? (
                             <div className="flex items-center gap-2">
                               <input
                                 type="text"
                                 value={noteText}
                                 onChange={(e) => setNoteText(e.target.value)}
-                                className="flex-1 px-3 py-1.5 rounded-lg bg-white dark:bg-zinc-950 border border-red-600 text-xs text-zinc-900 dark:text-white focus:outline-none"
+                                className="flex-1 min-w-0 px-3 py-1.5 rounded-lg bg-white dark:bg-zinc-950 border border-red-600 text-xs text-zinc-900 dark:text-white focus:outline-none"
                               />
                               <button
                                 onClick={() => handleSaveNotes(item.Player_ID)}
-                                className="p-1.5 rounded-lg bg-red-600 text-white hover:bg-red-700"
+                                className="p-1.5 rounded-lg bg-red-600 text-white hover:bg-red-700 shrink-0"
                                 title="Simpan Catatan"
                               >
                                 <Check className="w-4 h-4" />
                               </button>
                             </div>
                           ) : (
-                            <div className="flex items-center justify-between group">
-                              <span className="text-xs text-zinc-700 dark:text-zinc-300 line-clamp-2">
+                            <div className="flex items-center justify-between gap-2 group">
+                              <span
+                                className="text-xs text-zinc-700 dark:text-zinc-300 truncate max-w-[175px] block"
+                                title={item.notes || ""}
+                              >
                                 {item.notes || <em className="text-zinc-400">Belum ada catatan...</em>}
                               </span>
                               <button
                                 onClick={() => handleStartEdit(item)}
-                                className="opacity-0 group-hover:opacity-100 p-1 text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-opacity ml-2"
+                                className="opacity-0 group-hover:opacity-100 p-1 text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-opacity shrink-0 cursor-pointer"
                                 title="Edit Catatan"
                               >
                                 <Edit3 className="w-3.5 h-3.5" />
@@ -359,7 +364,7 @@ export const ShortlistPage = () => {
                               <span>PDF</span>
                             </button>
                             <button
-                              onClick={() => removeFromShortlist(item.Player_ID)}
+                              onClick={() => setDeleteTarget(item)}
                               className="p-1.5 rounded-lg text-zinc-400 hover:text-red-600 hover:bg-red-600/10 transition-colors cursor-pointer"
                               title="Hapus dari daftar incaran"
                             >
@@ -385,6 +390,23 @@ export const ShortlistPage = () => {
           onClose={() => setReportPlayer(null)}
         />
       )}
+
+      {/* Modal Konfirmasi Hapus Kandidat dari Daftar Incaran */}
+      <ConfirmActionModal
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (deleteTarget) {
+            removeFromShortlist(deleteTarget.Player_ID);
+          }
+          setDeleteTarget(null);
+        }}
+        title="Hapus dari Daftar Incaran"
+        message={`Apakah Anda yakin ingin menghapus ${deleteTarget?.IGN || deleteTarget?.Player_ID || "pemain ini"} dari Daftar Incaran?`}
+        confirmText="Ya, Hapus"
+        cancelText="Batal"
+        icon={Trash2}
+      />
     </div>
   );
 };
