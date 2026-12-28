@@ -501,6 +501,13 @@ export const PlayerInputPage = () => {
       setSavedRecord(recorded);
       setIsMatchPublished(shouldPublish);
       setShowSuccessModal(true);
+
+      // 3. Reset formulir & screenshot setelah input berhasil agar tidak terjadi submit ganda
+      setFormData(getEmptyFormData());
+      setScreenshotPreview(null);
+      if (screenshotInputRef.current) {
+        screenshotInputRef.current.value = "";
+      }
     } catch (err) {
       const rawMsg = err?.message || "";
       const friendlyMsg =
@@ -1327,7 +1334,7 @@ export const PlayerInputPage = () => {
           <div className="rounded-3xl border border-zinc-800 dark:border-zinc-800 light:border-zinc-200 overflow-hidden shadow-sm">
             <PlayerVisionCard
               playerData={{
-                ...formData,
+                ...(savedRecord || formData),
                 Player_ID: savedRecord?.Player_ID,
                 bio: playerProfile?.bio,
                 isCurrentUser: true,
@@ -1352,7 +1359,7 @@ export const PlayerInputPage = () => {
             </button>
             <PlayerVisionCard
               playerData={{
-                ...formData,
+                ...(savedRecord || formData),
                 Player_ID: savedRecord?.Player_ID,
                 bio: playerProfile?.bio,
                 isCurrentUser: true,

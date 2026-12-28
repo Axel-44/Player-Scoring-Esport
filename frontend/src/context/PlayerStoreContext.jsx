@@ -1327,7 +1327,9 @@ export const PlayerStoreProvider = ({ children }) => {
 
         const cloudPlayers = Array.from(matchSessionsMap.values());
         try {
-          localStorage.setItem(CUSTOM_PLAYERS_STORAGE_KEY, JSON.stringify(cloudPlayers));
+          // Pangkas Base64 berukuran besar sebelum masuk cache localStorage agar tidak gagal QuotaExceededError
+          const cacheSafePlayers = cloudPlayers.map(sanitizePlayerForStorage);
+          localStorage.setItem(CUSTOM_PLAYERS_STORAGE_KEY, JSON.stringify(cacheSafePlayers));
         } catch {}
         setPlayers([...cloudPlayers, ...initialPlayersData]);
       } catch (err) {
