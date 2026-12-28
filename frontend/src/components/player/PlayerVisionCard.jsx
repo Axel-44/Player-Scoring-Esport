@@ -182,7 +182,7 @@ export const PlayerVisionCard = ({
         {/* =========================================================================
             KOLOM KIRI: VISUAL ATLET & RANK OVERLAY (md:col-span-5)
             ========================================================================= */}
-        <div className="md:col-span-5 relative flex flex-col justify-end border-b md:border-b-0 md:border-r border-zinc-800 dark:border-zinc-800 light:border-zinc-200 bg-zinc-950 dark:bg-zinc-950 light:bg-zinc-100 overflow-hidden min-h-[300px] sm:min-h-[380px] md:min-h-[440px]">
+        <div className="md:col-span-5 relative flex flex-col justify-end border-b md:border-b-0 md:border-r border-zinc-800 dark:border-zinc-800 light:border-zinc-200 bg-zinc-950 overflow-hidden min-h-[300px] sm:min-h-[360px] md:min-h-full">
           
           {/* Toggle Pilihan 3: Switch Foto Profil <-> Screenshot Bukti Pertandingan */}
           {screenshotUrl && (
@@ -229,7 +229,7 @@ export const PlayerVisionCard = ({
           )}
 
           {/* Foto Pemain / Bukti Screenshot */}
-          <div className="absolute inset-0 overflow-hidden bg-black flex items-center justify-center">
+          <div className="absolute inset-0 overflow-hidden bg-zinc-950 flex items-center justify-center">
             {viewMode === "screenshot" && screenshotUrl ? (
               <div
                 className="w-full h-full flex flex-col items-center justify-center p-2 cursor-pointer group relative"
@@ -250,7 +250,7 @@ export const PlayerVisionCard = ({
               <img
                 src={heroAvatar}
                 alt={ign}
-                className="w-full h-full object-cover object-top opacity-95 transition-transform duration-500"
+                className="w-full h-full object-cover object-center block transition-transform duration-500"
               />
             )}
           </div>
@@ -502,64 +502,43 @@ export const PlayerVisionCard = ({
             </div>
           </div>
 
-          {/* Bottom Grid: STATISTIK MATCH & BIO */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {/* STATS (REAL MATCH BREAKDOWN) */}
-            <div className="p-3.5 rounded-xl bg-zinc-900/80 dark:bg-zinc-900/80 light:bg-zinc-100 border border-zinc-800 dark:border-zinc-800 light:border-zinc-200 flex flex-col justify-between">
-              <div className="flex items-center justify-between mb-2">
-                <h5 className="text-[11px] font-gaming font-bold text-zinc-200 dark:text-zinc-200 light:text-zinc-800 uppercase tracking-wider">
-                  STATISTIK MATCH
-                </h5>
-                <span className="text-[10px] text-zinc-400 font-mono">12 METRICS</span>
-              </div>
-
-              <div className="space-y-1.5 text-xs font-mono">
-                <div className="flex items-center justify-between py-0.5 border-b border-zinc-800 dark:border-zinc-800 light:border-zinc-200">
-                  <span className="text-zinc-400 text-[11px]">DAMAGE / KILLS:</span>
-                  <span className="font-bold text-zinc-200 dark:text-zinc-200 light:text-zinc-800 text-xs">
-                    {Math.round(damage)} HP ({kills} K)
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between py-0.5 border-b border-zinc-800 dark:border-zinc-800 light:border-zinc-200">
-                  <span className="text-zinc-400 text-[11px]">HEADSHOT RATE:</span>
-                  <span className="font-bold text-zinc-200 dark:text-zinc-200 light:text-zinc-800 text-xs">
-                    {Number(headshot).toFixed(1)}% ({Math.round(longestKill)}m)
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between py-0.5 border-b border-zinc-800 dark:border-zinc-800 light:border-zinc-200">
-                  <span className="text-zinc-400 text-[11px]">SURVIVAL TIME:</span>
-                  <span className="font-bold text-zinc-200 dark:text-zinc-200 light:text-zinc-800 text-xs">
-                    {Number(survival).toFixed(1)}m ({Number(distance).toFixed(1)}km)
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between py-0.5">
-                  <span className="text-zinc-400 text-[11px]">MATCH PLACEMENT:</span>
-                  <span className="font-bold text-red-500 text-xs">
-                    #{rank} {rank === 1 ? "WWCD" : ""} ({assists} Ast)
-                  </span>
-                </div>
-              </div>
+          {/* Bottom: STATISTIK MATCH (Full Width, Tanpa Bio Evaluasi) */}
+          <div className="p-3.5 rounded-xl bg-zinc-900/80 dark:bg-zinc-900/80 light:bg-zinc-100 border border-zinc-800 dark:border-zinc-800 light:border-zinc-200 flex flex-col justify-between">
+            <div className="flex items-center justify-between mb-2">
+              <h5 className="text-[11px] font-gaming font-bold text-zinc-200 dark:text-zinc-200 light:text-zinc-800 uppercase tracking-wider">
+                STATISTIK MATCH
+              </h5>
+              <span className="text-[10px] text-zinc-400 font-mono">12 METRICS</span>
             </div>
 
-            {/* BIO */}
-            <div className="p-3.5 rounded-xl bg-zinc-900/80 dark:bg-zinc-900/80 light:bg-zinc-100 border border-zinc-800 dark:border-zinc-800 light:border-zinc-200 flex flex-col justify-between">
-              <div className="flex items-center justify-between mb-1.5">
-                <h5 className="text-[11px] font-gaming font-bold text-zinc-200 dark:text-zinc-200 light:text-zinc-800 uppercase tracking-wider">
-                  BIO EVALUASI
-                </h5>
-                <Brain className="w-3.5 h-3.5 text-zinc-400" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-xs font-mono">
+              <div className="flex items-center justify-between py-0.5 border-b border-zinc-800 dark:border-zinc-800 light:border-zinc-200">
+                <span className="text-zinc-400 text-[11px]">DAMAGE / KILLS:</span>
+                <span className="font-bold text-zinc-200 dark:text-zinc-200 light:text-zinc-800 text-xs">
+                  {Math.round(damage)} HP ({kills} K)
+                </span>
               </div>
 
-              <p className="text-[11px] text-zinc-300 dark:text-zinc-300 light:text-zinc-700 leading-relaxed italic">
-                "{tagline}"
-              </p>
+              <div className="flex items-center justify-between py-0.5 border-b border-zinc-800 dark:border-zinc-800 light:border-zinc-200">
+                <span className="text-zinc-400 text-[11px]">HEADSHOT RATE:</span>
+                <span className="font-bold text-zinc-200 dark:text-zinc-200 light:text-zinc-800 text-xs">
+                  {Number(headshot).toFixed(1)}% ({Math.round(longestKill)}m)
+                </span>
+              </div>
 
-              <p className="text-[10px] text-zinc-400 dark:text-zinc-400 light:text-zinc-600 leading-tight pt-1 border-t border-zinc-800 dark:border-zinc-800 light:border-zinc-200">
-                Peringkat evaluasi talenta objektif terstandar berbasis model regresi machine learning XGBoost.
-              </p>
+              <div className="flex items-center justify-between py-0.5 border-b sm:border-b-0 border-zinc-800 dark:border-zinc-800 light:border-zinc-200">
+                <span className="text-zinc-400 text-[11px]">SURVIVAL TIME:</span>
+                <span className="font-bold text-zinc-200 dark:text-zinc-200 light:text-zinc-800 text-xs">
+                  {Number(survival).toFixed(1)}m ({Number(distance).toFixed(1)}km)
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between py-0.5">
+                <span className="text-zinc-400 text-[11px]">MATCH PLACEMENT:</span>
+                <span className="font-bold text-red-500 text-xs">
+                  #{rank} {rank === 1 ? "WWCD" : ""} ({assists} Ast)
+                </span>
+              </div>
             </div>
           </div>
         </div>
